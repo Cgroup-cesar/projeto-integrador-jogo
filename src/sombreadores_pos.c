@@ -67,14 +67,16 @@ static const char *VOLUME_FS =
     "uniform float densidade; uniform float tempo; uniform vec3 corAmbiente; uniform int passos;\n"
     // as luzes não atravessam paredes: o bit da luz na célula do ponto (Nivel.alcance_luz)
     "uniform sampler2D mapaAlcance; uniform int luzId[" N_LUZES "];\n"
-    "bool alcanca(int id, vec3 p) {\n"
-    "    if (id < 0) return true;\n"
+    // a máscara da célula sai uma vez por fragmento (era uma leitura por luz, sempre no mesmo ponto);
+    // fora do mapa, -1: todos os bits ligados (o >> de int com sinal repete o sinal), toda luz alcança
+    "int mascaraAlcance(vec3 p) {\n"
     "    ivec2 c = ivec2(floor(p.xz / 2.0));\n"
     "    ivec2 t = textureSize(mapaAlcance, 0);\n"
-    "    if (c.x < 0 || c.y < 0 || c.x >= t.x || c.y >= t.y) return true;\n"
+    "    if (c.x < 0 || c.y < 0 || c.x >= t.x || c.y >= t.y) return -1;\n"
     "    vec2 m = texelFetch(mapaAlcance, c, 0).rg * 255.0 + 0.5;\n"
-    "    return (((int(m.x) | (int(m.y) << 8)) >> id) & 1) != 0;\n"
+    "    return int(m.x) | (int(m.y) << 8);\n"
     "}\n"
+    "bool alcanca(int id, int mascara) { return id < 0 || ((mascara >> id) & 1) != 0; }\n"
     "out vec4 finalColor;\n" RECONSTROI
     "float sorteio(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n"
     "float ruido(vec3 p) {\n"
@@ -108,14 +110,16 @@ static const char *VOLUME_FS =
     "        float poeira = ruido(x * 1.7 + vec3(0.0, -tempo * 0.06, tempo * 0.03));\n"
     "        float d = densidade * (0.45 + 1.1 * poeira * poeira);\n"
     "        vec3 espalha = corAmbiente;\n"
+    "        int mascara = mascaraAlcance(x);\n" // uma leitura por passo, não uma por luz
     "        for (int i = 0; i < " N_LUZES "; i++) {\n"
     "            if (i >= nLuzes) break;\n"
-    "            if (!alcanca(luzId[i], x)) continue;\n"
+    "            if (!alcanca(luzId[i], mascara)) continue;\n"
     "            vec3 l = luzPos[i] - x;\n"
     "            float dl = length(l);\n"
     "            vec3 li = l / max(dl, 0.001);\n"
     "            vec4 cone = luzCone[i];\n"
     "            float foco = cone.w < -1.0 ? 1.0 : smoothstep(cone.w, cone.w + 0.06, dot(-li, cone.xyz));\n"
+    "            if (foco <= 0.0) continue;\n" // fora do cone: somaria zero (e poupa a sombra da lanterna)
     "            float atenua = 1.0 / (1.0 + luzQueda[i] * (0.09 * dl + 0.07 * dl * dl));\n"
     // o feixe da lanterna espalha mais para a frente
     "            float g = i == indiceLanterna ? 0.55 : 0.2;\n"

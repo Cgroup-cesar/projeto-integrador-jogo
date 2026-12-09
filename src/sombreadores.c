@@ -60,14 +60,16 @@ static const char *LUZ_FS_330 =
     "uniform float recorte;\n" // > 0: o que for mais transparente que isso some (o alambrado da base)
     // as luzes não atravessam paredes: o bit da luz na célula do ponto (Nivel.alcance_luz)
     "uniform sampler2D mapaAlcance; uniform int luzId[" N_LUZES "];\n"
-    "bool alcanca(int id, vec3 p) {\n"
-    "    if (id < 0) return true;\n"
+    // a máscara da célula sai uma vez por fragmento (era uma leitura por luz, sempre no mesmo ponto);
+    // fora do mapa, -1: todos os bits ligados (o >> de int com sinal repete o sinal), toda luz alcança
+    "int mascaraAlcance(vec3 p) {\n"
     "    ivec2 c = ivec2(floor(p.xz / 2.0));\n"
     "    ivec2 t = textureSize(mapaAlcance, 0);\n"
-    "    if (c.x < 0 || c.y < 0 || c.x >= t.x || c.y >= t.y) return true;\n"
+    "    if (c.x < 0 || c.y < 0 || c.x >= t.x || c.y >= t.y) return -1;\n"
     "    vec2 m = texelFetch(mapaAlcance, c, 0).rg * 255.0 + 0.5;\n"
-    "    return (((int(m.x) | (int(m.y) << 8)) >> id) & 1) != 0;\n"
+    "    return int(m.x) | (int(m.y) << 8);\n"
     "}\n"
+    "bool alcanca(int id, int mascara) { return id < 0 || ((mascara >> id) & 1) != 0; }\n"
     "uniform sampler2D mapaSombra; uniform mat4 matSombra; uniform float usaSombra;\n"
     "out vec4 finalColor;\n"
     "const float PI = 3.14159265;\n"
@@ -208,11 +210,12 @@ static const char *LUZ_FS_330 =
     "    vec3 f0 = mix(vec3(0.04), albedo, met);\n"
     "    float a = rug * rug;\n"
     "    vec3 direta = vec3(0.0);\n"
+    "    int mascara = mascaraAlcance(fragPosition + nGeo * 0.1);\n"
     "    for (int i = 0; i < " N_LUZES "; i++) {\n"
     "        vec3 l = luzPos[i] - fragPosition;\n"
     "        float d = length(l);\n"
     "        vec3 dir = l / max(d, 0.001);\n"
-    "        if (!alcanca(luzId[i], fragPosition + nGeo * 0.1)) continue;\n"
+    "        if (!alcanca(luzId[i], mascara)) continue;\n"
     "        float atenua = 1.0 / (1.0 + luzQueda[i] * (0.09 * d + 0.07 * d * d));\n"
     // longe demais: nem entra na conta
     "        if (atenua * max(luzCor[i].r, max(luzCor[i].g, luzCor[i].b)) < 0.004) continue;\n"

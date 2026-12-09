@@ -74,6 +74,7 @@ static const char *const UNIFORMES[VHS_UNIFORMES] = {
 // Sangramento: a cor (não o brilho) é borrada na horizontal, como na fita; o contorno continua nítido.
 #define VHS_SANGRA_GLSL                                                                                      \
     "vec3 sangra(vec3 c, vec2 uv) {\n"                                                                       \
+    "    if (sangramento < 0.01) return c;\n" /* o mix daria c: poupa 5 amostras */                           \
     "    float px = sangramento / resolucao.x;\n"                                                            \
     "    vec3 b = vec3(0.0);\n"                                                                              \
     "    for (int i = -2; i <= 2; i++) b += AMOSTRA(texture0, uv + vec2(float(i) * px, 0.0)).rgb;\n"         \
@@ -101,6 +102,7 @@ static const char *const UNIFORMES[VHS_UNIFORMES] = {
     "}\n"                                                                                                    \
     "float cansaco() { return sente() * (0.55 + 0.45 * pulso()); }\n"                                        \
     "vec3 cansa(vec3 c, vec2 uv) {\n"                                                                        \
+    "    if (sente() <= 0.0) return c;\n" /* raio 0: daria c (poupa 8 amostras) */                            \
     "    vec2 d = uv - 0.5;\n"                                                                               \
     "    float borda = smoothstep(0.02, 0.25, dot(d, d));\n"                                                 \
     "    float r = SAN_DESFOQUE * cansaco() * (0.15 + 0.85 * borda);\n"                                      \
@@ -143,14 +145,16 @@ static const char *const UNIFORMES[VHS_UNIFORMES] = {
     "    return ativo * banda * vida * (hash(vec2(linha, slot)) - 0.5) * 2.0 * SAN_TRACKING;\n"              \
     "}\n"                                                                                                    \
     "vec3 fita(vec3 c, vec2 uv) {\n"                                                                         \
+    "    float f = sente();\n"                                                                               \
+    "    if (f > 0.0) {\n" /* f = 0: as 4 linhas somam zero (pula os hashes) */                               \
     "    float q = quadro(24.0, 61.0);\n"                                                                    \
     "    float g = 0.75 * ruido_fita(uv, q) + 0.25 * ruido_fita(uv, mod(q + 60.0, 61.0));\n"                 \
     "    float lc = luma(c);\n"                                                                              \
-    "    float f = sente();\n"                                                                               \
     "    c = c * (1.0 + 2.0 * g * SAN_RUIDO * f) + vec3(g * SAN_RUIDO_PRETO * f);\n"                         \
     "    vec2 pc = floor(uv * resolucao * 0.5);\n"                                                           \
     "    vec2 cr = vec2(hash(pc + vec2(q * 3.0, 41.0)), hash(pc + vec2(q * 5.0, 83.0))) - 0.5;\n"            \
     "    c += vec3(cr.x, -0.5 * (cr.x + cr.y), cr.y) * SAN_CROMA * f * (1.0 - lc);\n"                        \
+    "    }\n"                                                                                                 \
     "    return mix(c, vec3(0.78, 0.80, 0.82), 0.5 * dropout(uv));\n"                                        \
     "}\n"
 
