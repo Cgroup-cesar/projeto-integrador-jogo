@@ -32,7 +32,12 @@ static Font carrega_com_conectivos(const char *caminho, int *codigos, int n) {
     if (dados == NULL) return f;
     f.baseSize = 48;
     f.glyphPadding = 4;
+#if RAYLIB_VERSION_MAJOR < 6 // até a 5.5 não havia o último parâmetro: são tantos glifos quantos códigos
+    f.glyphs = LoadFontData(dados, tamanho, 48, codigos, n, FONT_DEFAULT);
+    f.glyphCount = n;
+#else
     f.glyphs = LoadFontData(dados, tamanho, 48, codigos, n, FONT_DEFAULT, &f.glyphCount);
+#endif
     UnloadFileData(dados);
     if (f.glyphs == NULL) return (Font){0};
     int v = -1, e_logico = -1;
