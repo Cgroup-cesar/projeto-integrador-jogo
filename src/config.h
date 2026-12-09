@@ -140,6 +140,11 @@
 #define LARGURA_JANELA 1280
 #define ALTURA_JANELA  720
 #define ESCALA_RENDER  0.60f // a cena 3D é renderizada a 60% da janela e ampliada (bilinear)
+// Teto da cena 3D em pixels por preset (qualidade.c): numa tela grande (tela cheia em 3360 × 2100 = 7 MP), a
+// escala sozinha deixava o jogo a 12 FPS. A cena é ampliada até a janela; o HUD continua na resolução dela.
+#define QUALIDADE_BAIXA_PIXELS (1280 * 720)
+#define QUALIDADE_MEDIA_PIXELS (1440 * 900)
+#define QUALIDADE_ALTA_PIXELS  (1280 * 800)
 #define FPS_ALVO       60
 #define DT_MAXIMO      0.05f // limita o dt para um travamento não teletransportar ninguém
 

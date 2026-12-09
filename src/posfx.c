@@ -7,6 +7,7 @@
 #include "qualidade.h"
 #include "rlgl.h"
 #include "raymath.h"
+#include <math.h>
 #include <stddef.h>
 
 static bool usa_glsl_100(void) {
@@ -68,12 +69,24 @@ static void libera_hdr(RenderTexture2D *t) {
     posfx_libera_alvo_float(t);
 }
 
-static void cria_alvo(Recursos *rec, int largura_janela, int altura_janela) {
+// O tamanho da cena 3D para uma janela: a escala do preset e, se passar do teto de pixels, a mesma proporção
+// reduzida até caber (a cena é ampliada até a janela; o custo dela cresce com os pixels).
+static void tamanho_alvo(int largura_janela, int altura_janela, int *w, int *h) {
     float escala = usa_glsl_100() ? ESCALA_RENDER : qualidade()->escala;
-    int w = (int)(largura_janela * escala);
-    int h = (int)(altura_janela * escala);
-    if (w < 64) w = 64;
-    if (h < 36) h = 36;
+    float fw = largura_janela * escala, fh = altura_janela * escala;
+    int teto = usa_glsl_100() ? 0 : qualidade()->pixels_max;
+    if (teto > 0 && fw * fh > (float)teto) {
+        float k = sqrtf((float)teto / (fw * fh));
+        fw *= k;
+        fh *= k;
+    }
+    *w = fw < 64.0f ? 64 : (int)fw;
+    *h = fh < 36.0f ? 36 : (int)fh;
+}
+
+static void cria_alvo(Recursos *rec, int largura_janela, int altura_janela) {
+    int w, h;
+    tamanho_alvo(largura_janela, altura_janela, &w, &h);
     rec->alvo = LoadRenderTexture(w, h);
     rec->alvo_susto = LoadRenderTexture(w, h);
     SetTextureFilter(rec->alvo.texture, TEXTURE_FILTER_BILINEAR);
@@ -435,10 +448,8 @@ void posfx_atualiza(Estado *e, float dt) {
     if (e->in.f7 && !e->modo_feira) // F7: o próximo preset de qualidade
         qualidade_escolhe((NivelQualidade)((qualidade()->nivel + 1) % QUALIDADE_TOTAL));
 #endif
-    float escala = usa_glsl_100() ? ESCALA_RENDER : qualidade()->escala;
-    int w = (int)(GetScreenWidth() * escala), h = (int)(GetScreenHeight() * escala);
-    w = w < 64 ? 64 : w;
-    h = h < 36 ? 36 : h;
+    int w, h;
+    tamanho_alvo(GetScreenWidth(), GetScreenHeight(), &w, &h);
     bool mudou = nivel != QUALIDADE_TOTAL && nivel != qualidade()->nivel;
     nivel = qualidade()->nivel;
     if (mudou) TraceLog(LOG_INFO, "PRECURSOR: qualidade %s", qualidade_nome(nivel));

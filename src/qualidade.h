@@ -17,6 +17,7 @@ typedef enum {
 typedef struct {
     NivelQualidade nivel;
     float escala;        // resolução da cena 3D (fração da janela)
+    int pixels_max;      // teto da cena 3D em pixels (0 = sem teto): numa tela grande, escala já não basta
     float reflexo;       // resolução do reflexo planar do chão (fração da cena; 0 = sem reflexo)
     int sombra_px;       // lado do mapa de sombra da lanterna (0 = sem sombra)
     bool ssao;           // oclusão ambiente em espaço de tela
