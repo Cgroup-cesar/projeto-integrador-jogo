@@ -4,6 +4,7 @@
 #include "caixas.h"
 #include "texturas.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 typedef struct {
@@ -97,7 +98,7 @@ static void placa(const Estado *e, const Pilha *p, Vector3 pos, float s, const R
 // Girar 90° em Y leva (x, y, z) para (z, y, -x): o comprimento passa a correr em X.
 static void desenha_modelo(const Estado *e, const Pilha *p) {
     const Model *m = &e->rec.modelo_caixas;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = CAIXAS_COMPRIMENTO_M / fmaxf(0.01f, b.max.z - b.min.z);
     Vector3 meio = Vector3Scale(Vector3Add(b.min, b.max), 0.5f);
     float giro = p->ao_longo_x ? 90.0f : 0.0f;

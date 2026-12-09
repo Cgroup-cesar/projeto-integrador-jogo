@@ -40,6 +40,7 @@
 #include "efeitos.h"
 #include "qualidade.h"
 #include "controle.h"
+#include "limites.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -667,6 +668,7 @@ static void carrega_recursos(void) {
 }
 
 static void descarrega_recursos(void) {
+    limites_esquece(); // as caixas guardadas valem só para os modelos que vão ser descarregados
     lampada_sala_descarrega(&estado.rec);
     corpo_descarrega(&estado.rec);
     cena_final_descarrega(&estado.rec);

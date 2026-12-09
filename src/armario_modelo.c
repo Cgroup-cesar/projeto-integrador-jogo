@@ -9,6 +9,7 @@
 #include "ui.h"
 #include "posfx.h"
 #include "rlgl.h"
+#include "limites.h"
 #include <math.h>
 #include <string.h>
 
@@ -126,7 +127,7 @@ bool armario_modelo_desenha(const Estado *e, Vector3 centro, Vector3 tam, Vector
     if (!e->rec.tem_armario) return false;
     const Recursos *rec = &e->rec;
     const Model *m = &rec->modelo_armario;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = tam.y / fmaxf(0.01f, b.max.y - b.min.y);
     float fundo = (b.max.z - b.min.z) * s; // profundidade do modelo já escalado
     float meia =

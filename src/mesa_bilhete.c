@@ -5,6 +5,7 @@
 #include "mesa_bilhete.h"
 #include "cenario.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 // As peças de papeis.glb: 0 folha dobrada, 1 bola amassada, 2 folha enrolada, 3 pilha, 4 folha lisa.
@@ -66,7 +67,7 @@ float mesa_bilhete_piscada(const Estado *e) {
 
 static void desenha_folha(const Estado *e, const Folha *f, float tampo) {
     const Model *m = &e->rec.modelo_papeis;
-    BoundingBox b = GetMeshBoundingBox(m->meshes[f->peca]);
+    BoundingBox b = limites_malha(m->meshes[f->peca]);
     float s = MESA_PAPEL_ESCALA;
     Vector3 base = e->nivel.diario;
     Matrix centra = MatrixTranslate(-(b.min.x + b.max.x) * 0.5f, -b.min.y, -(b.min.z + b.max.z) * 0.5f);
@@ -81,7 +82,7 @@ void mesa_bilhete_desenha(const Estado *e) {
     float tampo = MESA_ALTURA_M;
     if (e->rec.tem_mesa) {
         const Model *m = &e->rec.modelo_mesa;
-        BoundingBox b = GetModelBoundingBox(*m);
+        BoundingBox b = limites_modelo(m);
         float s = MESA_ALTURA_M / fmaxf(0.01f, b.max.y - b.min.y);
         Vector3 pos = {d.x - (b.min.x + b.max.x) * 0.5f * s, -b.min.y * s,
                        d.z - (b.min.z + b.max.z) * 0.5f * s};

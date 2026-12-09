@@ -4,6 +4,7 @@
 #include "quadro.h"
 #include "rlgl.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 void quadro_carrega(Recursos *rec) {
@@ -30,7 +31,7 @@ void quadro_descarrega(Recursos *rec) {
 void quadro_desenha(const Estado *e) {
     if (!e->rec.tem_quadro) return;
     const Model *m = &e->rec.modelo_quadro;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = QUADRO_LARGURA_M / fmaxf(0.01f, b.max.x - b.min.x);
     Vector3 meio = {(b.min.x + b.max.x) * 0.5f, b.min.y, b.min.z}; // o fundo do quadro, embaixo no meio
     // girar 180° em Y leva (x, y, z) para (-x, y, -z): o fundo (z mínimo) vai para a parede, ao sul

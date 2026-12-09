@@ -2,6 +2,7 @@
 // pelo comprimento e apoiado no chão, rente à parede sul, no fim do arrasto que sai do duto (cenario.c).
 #include "corpo.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 void corpo_carrega(Recursos *rec) {
@@ -32,7 +33,7 @@ void corpo_desenha(const Estado *e) {
         return;
     }
     const Model *m = &e->rec.modelo_corpo;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = CORPO_COMPRIMENTO_M / fmaxf(0.01f, b.max.x - b.min.x);
     Vector3 pos = {CORPO_X - (b.min.x + b.max.x) * 0.5f * s, -b.min.y * s,
                    CORPO_Z - (b.min.z + b.max.z) * 0.5f * s};

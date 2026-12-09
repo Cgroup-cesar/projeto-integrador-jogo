@@ -13,6 +13,7 @@
 #include "posfx.h"
 #include "rlgl.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -279,7 +280,7 @@ static void desenha_mata(const Estado *e) {
     }
     for (int i = 0; i < MATA_CAPIM && r->n_capim > 0; i++) { // laço de desenho: cada tufo
         int tufo = r->mata_capim[i % r->n_capim];
-        BoundingBox b = GetMeshBoundingBox(m->meshes[tufo]);
+        BoundingBox b = limites_malha(m->meshes[tufo]);
         Vector3 pe = {(b.min.x + b.max.x) * 0.5f, b.min.y, (b.min.z + b.max.z) * 0.5f};
         float a = sorteio(i, 5) * 2.0f * PI;
         // no pátio, nas rachaduras do chão, de 4 a 24 m de onde ele para (o caminho dele fica livre)
