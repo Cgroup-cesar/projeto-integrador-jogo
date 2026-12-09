@@ -71,6 +71,7 @@ typedef struct {
     int loc_tom_exposicao;
     RenderTexture2D alvo;       // o quadro (LDR), a ESCALA_RENDER da janela: a cena já com tone mapping
     RenderTexture2D alvo_susto; // o rosto do susto (mesmo tamanho), colado por cima da cena
+    RenderTexture2D alvo_vhs;   // o quadro com o VHS, no tamanho da cena, antes de ampliar até a janela
     int alvo_largura, alvo_altura;
     Sound sons[SOM_MAXIMO];
     bool audio_ok;
