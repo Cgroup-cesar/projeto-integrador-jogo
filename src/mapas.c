@@ -2,6 +2,7 @@
 // vai para o albedo, a altura vira normal (diferenças centrais) e oclusão (o quanto o ponto está abaixo da
 // média em volta), e a rugosidade e o metal vão direto para o ORM.
 #include "mapas.h"
+#include "tarefas.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -82,60 +83,101 @@ static float amostra(const float *a, int w, int h, int x, int y) {
     return a[y * w + x];
 }
 
-// Média da altura numa janela de (2r+1)² pixels: dois passes de caixa (linha, depois coluna).
-static void borra(const float *de, float *para, float *tmp, int w, int h, int r) {
-    for (int y = 0; y < h; y++)     // carregamento: média por linha (não é map/filter/fold)
-        for (int x = 0; x < w; x++) {
+// Um passe da média de caixa: na linha (de lado) ou na coluna (de cima para baixo), raio r.
+typedef struct {
+    const float *de;
+    float *para;
+    int w, h, r;
+    bool coluna;
+} Borrao;
+
+static void borra_linhas(void *contexto, int y0, int y1) {
+    const Borrao *b = (const Borrao *)contexto;
+    for (int y = y0; y < y1; y++) // carregamento: a média de cada pixel (não é map/filter/fold)
+        for (int x = 0; x < b->w; x++) {
             float s = 0.0f;
-            for (int k = -r; k <= r; k++)
-                s += amostra(de, w, h, x + k, y);
-            tmp[y * w + x] = s / (float)(2 * r + 1);
+            for (int k = -b->r; k <= b->r; k++)
+                s += b->coluna ? amostra(b->de, b->w, b->h, x, y + k) : amostra(b->de, b->w, b->h, x + k, y);
+            b->para[y * b->w + x] = s / (float)(2 * b->r + 1);
         }
-    for (int y = 0; y < h; y++) // carregamento: média por coluna
+}
+
+// Média da altura numa janela de (2r+1)² pixels: dois passes de caixa (linha, depois coluna). Cada passe
+// divide as linhas entre os núcleos; o da coluna só começa com o da linha inteiro pronto.
+static void borra(const float *de, float *para, float *tmp, int w, int h, int r) {
+    Borrao linha = {de, tmp, w, h, r, false}, coluna = {tmp, para, w, h, r, true};
+    tarefas_em_faixas(borra_linhas, &linha, h);
+    tarefas_em_faixas(borra_linhas, &coluna, h);
+}
+
+typedef struct {
+    const float *alt, *media;
+    Color *normal, *orm;
+    int w, h;
+    float forca;
+} Relevo;
+
+static void relevo_linhas(void *contexto, int y0, int y1) {
+    const Relevo *g = (const Relevo *)contexto;
+    const float *alt = g->alt;
+    int w = g->w, h = g->h;
+    for (int y = y0; y < y1; y++) // padrão MAP: cada pixel → a normal e a oclusão
         for (int x = 0; x < w; x++) {
-            float s = 0.0f;
-            for (int k = -r; k <= r; k++)
-                s += amostra(tmp, w, h, x, y + k);
-            para[y * w + x] = s / (float)(2 * r + 1);
+            float dx = (amostra(alt, w, h, x + 1, y) - amostra(alt, w, h, x - 1, y)) * 0.5f * g->forca;
+            float dy = (amostra(alt, w, h, x, y + 1) - amostra(alt, w, h, x, y - 1)) * 0.5f * g->forca;
+            Vector3 n = Vector3Normalize((Vector3){-dx, -dy, 1.0f});
+            g->normal[y * w + x] = (Color){canal((n.x * 0.5f + 0.5f) * 255.0f),
+                                           canal((n.y * 0.5f + 0.5f) * 255.0f),
+                                           canal((n.z * 0.5f + 0.5f) * 255.0f), 255};
+            float fundo = g->media != NULL ? g->media[y * w + x] - alt[y * w + x] : 0.0f; // > 0: abaixo
+            g->orm[y * w + x].r = canal(255.0f * Clamp(1.0f - 2.2f * fundo, 0.25f, 1.0f));
         }
 }
 
 static void normal_e_oclusao(const float *alt, Color *normal, Color *orm, int w, int h, float forca) {
     float *media = malloc(sizeof(float) * (size_t)w * (size_t)h);
     float *tmp = malloc(sizeof(float) * (size_t)w * (size_t)h);
-    if (media != NULL && tmp != NULL) borra(alt, media, tmp, w, h, w / 128 > 2 ? w / 128 : 2);
-    for (int y = 0; y < h; y++) // padrão MAP: cada pixel → a normal e a oclusão
-        for (int x = 0; x < w; x++) {
-            float dx = (amostra(alt, w, h, x + 1, y) - amostra(alt, w, h, x - 1, y)) * 0.5f * forca;
-            float dy = (amostra(alt, w, h, x, y + 1) - amostra(alt, w, h, x, y - 1)) * 0.5f * forca;
-            Vector3 n = Vector3Normalize((Vector3){-dx, -dy, 1.0f});
-            normal[y * w + x] = (Color){canal((n.x * 0.5f + 0.5f) * 255.0f),
-                                        canal((n.y * 0.5f + 0.5f) * 255.0f),
-                                        canal((n.z * 0.5f + 0.5f) * 255.0f), 255};
-            float fundo = media != NULL ? media[y * w + x] - alt[y * w + x] : 0.0f; // > 0: abaixo do entorno
-            orm[y * w + x].r = canal(255.0f * Clamp(1.0f - 2.2f * fundo, 0.25f, 1.0f));
-        }
+    bool borrou = media != NULL && tmp != NULL;
+    if (borrou) borra(alt, media, tmp, w, h, w / 128 > 2 ? w / 128 : 2);
+    Relevo g = {alt, borrou ? media : NULL, normal, orm, w, h, forca};
+    tarefas_em_faixas(relevo_linhas, &g, h);
     free(media);
     free(tmp);
 }
 
 // ------------------------------------------------------------------ gerar
+// O que cada faixa de linhas precisa para gerar os seus pixels (as faixas não se tocam).
+typedef struct {
+    TipoMaterial m;
+    CoresMaterial c;
+    int largura, altura;
+    Color *cor, *orm;
+    float *alt;
+} Geracao;
+
+// As linhas [y0, y1) da textura: cada pixel sai só de (u, v), então a ordem e a thread não mudam nada.
+static void gera_linhas(void *contexto, int y0, int y1) {
+    const Geracao *g = (const Geracao *)contexto;
+    // padrão MAP: cada pixel (u, v) → a cor, a altura, a rugosidade e o metal do material
+    for (int y = y0; y < y1; y++)
+        for (int x = 0; x < g->largura; x++) {
+            float u = (x + 0.5f) / (float)g->largura, v = (y + 0.5f) / (float)g->altura;
+            PixelMaterial p = materiais_pixel(g->m, u, v, TEXTURA_SUJEIRA, TEXTURA_SEMENTE);
+            int i = y * g->largura + x;
+            g->cor[i] = cor_do_pixel(g->c, p);
+            g->orm[i] = (Color){255, canal(p.rugosidade * 255.0f), canal(p.metal * 255.0f), 255};
+            if (g->alt != NULL) g->alt[i] = p.altura;
+        }
+}
+
 MapasMaterial mapas_gera(TipoMaterial m, int largura, int altura) {
     MapasMaterial r = {GenImageColor(largura, altura, BLANK), GenImageColor(largura, altura, BLANK),
                        GenImageColor(largura, altura, BLANK)};
-    Color *cor = (Color *)r.cor.data, *orm = (Color *)r.orm.data;
     float *alt = malloc(sizeof(float) * (size_t)largura * (size_t)altura);
-    CoresMaterial c = cores(m);
-    // padrão MAP: cada pixel (u, v) → a cor, a altura, a rugosidade e o metal do material
-    for (int y = 0; y < altura; y++)
-        for (int x = 0; x < largura; x++) {
-            float u = (x + 0.5f) / (float)largura, v = (y + 0.5f) / (float)altura;
-            PixelMaterial p = materiais_pixel(m, u, v, TEXTURA_SUJEIRA, TEXTURA_SEMENTE);
-            int i = y * largura + x;
-            cor[i] = cor_do_pixel(c, p);
-            orm[i] = (Color){255, canal(p.rugosidade * 255.0f), canal(p.metal * 255.0f), 255};
-            if (alt != NULL) alt[i] = p.altura;
-        }
+    Geracao g = {m, cores(m), largura, altura, (Color *)r.cor.data, (Color *)r.orm.data, alt};
+    // o grosso do carregamento (segundos numa thread só): as linhas divididas entre os núcleos
+    tarefas_em_faixas(gera_linhas, &g, altura);
+    Color *orm = g.orm;
     // força do relevo: a profundidade em metros dividida pelo tamanho de um pixel em metros
     float forca = profundidade(m) / (mapas_metros(m) / (float)largura);
     if (alt != NULL) normal_e_oclusao(alt, (Color *)r.normal.data, orm, largura, altura, forca);

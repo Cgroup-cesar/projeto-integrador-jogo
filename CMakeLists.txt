@@ -48,6 +48,12 @@ target_link_libraries(precursor PRIVATE raylib)
 if(UNIX AND NOT APPLE)
     target_link_libraries(precursor PRIVATE m)
 endif()
+# tarefas.c: as texturas são geradas em várias threads (pthreads; no Windows, a API do sistema)
+if(NOT WIN32)
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(precursor PRIVATE Threads::Threads)
+endif()
 
 # Testes sem janela: os módulos puros (logica.c, regras.c) não incluem raylib.h.
 # Eles usam só o raymath.h, que é só de cabeçalho; por isso o caminho de include da raylib entra aqui.

@@ -40,7 +40,7 @@ else
     else
         # pkg-config devolve -I...; trocamos por -isystem para os avisos da raylib não se misturarem aos nossos
         RAYLIB_CFLAGS = $(patsubst -I%,-isystem %,$(shell pkg-config --cflags raylib))
-        RAYLIB_LIBS = $(shell pkg-config --libs raylib) -lm
+        RAYLIB_LIBS = $(shell pkg-config --libs raylib) -lm -lpthread # pthread: tarefas.c
     endif
 endif
 
