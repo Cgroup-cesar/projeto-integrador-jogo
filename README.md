@@ -203,6 +203,8 @@ src/goteira.c/.h         o cano pingando na sala do gerador: gota, ondas na poç
 src/entulho.c/.h         sujeira do chão sorteada por célula: poeira no pé da parede, cacos, papéis, lascas
 src/bancada.c/.h         bancada de capturas e desempenho: --olhar, --lanterna, --energia, --tamanho, --medir
 src/mapas.c/.h           mapas PBR dos materiais gerados em C: cor, normal (da altura) e ORM
+src/limites.c/.h         a caixa de cada modelo e malha, calculada uma vez (não percorre os vértices no desenho)
+src/tarefas.c/.h         divide a geração das texturas entre os núcleos (só no carregamento)
 src/materiais_parede.c   paredes e teto (puros): azulejo esmaltado, tinta descascando, laje manchada
 src/sombreadores.c/.h    os textos GLSL: luz PBR (330) e o fallback 100, tone mapping, emissivo
 src/sombreadores_pos.c   os textos GLSL dos passes de tela: SSAO, névoa volumétrica, bloom, composição
