@@ -32,8 +32,10 @@ void escotilha_desenha_teto(const Estado *e) {
         {{largura * 0.5f, y, (z1 + fundo) * 0.5f}, {largura, 0.1f, fundo - z1}},
         {{x0 * 0.5f, y, ESCOTILHA_Z}, {x0, 0.1f, ESCOTILHA_LADO_M}},
         {{(x1 + largura) * 0.5f, y, ESCOTILHA_Z}, {largura - x1, 0.1f, ESCOTILHA_LADO_M}}};
-    for (int i = 0; i < 4; i++) // padrão MAP: cada peça da laje
-        texturas_caixa_mat(e, MATERIAL_TETO, pecas[i][0], pecas[i][1], uv, WHITE);
+    SequenciaCaixas laje = texturas_seq(e, MATERIAL_TETO); // as peças de um material com um envio só
+    for (int i = 0; i < 4; i++)                            // padrão MAP: cada peça da laje
+        texturas_seq_caixa(&laje, pecas[i][0], pecas[i][1], uv, WHITE);
+    texturas_seq_fim(&laje);
     float parede = ESCOTILHA_POCO_M - 0.1f, alto = PE_DIREITO + 0.1f + parede * 0.5f,
           lado = ESCOTILHA_LADO_M + 0.1f;
     ModoUV concreto = texturas_modo(MATERIAL_CONCRETO, 41);
@@ -44,9 +46,10 @@ void escotilha_desenha_teto(const Estado *e) {
         {{x0 - 0.025f, alto, ESCOTILHA_Z}, {0.05f, parede, lado}},
         {{x1 + 0.025f, alto, ESCOTILHA_Z}, {0.05f, parede, lado}},
         {{ESCOTILHA_X, PE_DIREITO + ESCOTILHA_POCO_M, ESCOTILHA_Z}, {lado, 0.02f, lado}}};
+    SequenciaCaixas paredes = texturas_seq(e, MATERIAL_CONCRETO);
     for (int i = 0; i < 5; i++) // padrão MAP: cada parede do poço
-        texturas_caixa_mat(e, MATERIAL_CONCRETO, poco[i][0], poco[i][1], concreto,
-                           (Color){0x9a, 0x9a, 0x94, 255});
+        texturas_seq_caixa(&paredes, poco[i][0], poco[i][1], concreto, (Color){0x9a, 0x9a, 0x94, 255});
+    texturas_seq_fim(&paredes);
 }
 
 // A escada de marinheiro presa na parede sul: dois trilhos, os degraus e dois suportes até a parede.

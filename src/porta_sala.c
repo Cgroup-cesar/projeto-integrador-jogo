@@ -89,9 +89,11 @@ float porta_sala_abertura(const Estado *e) {
 // batente; sem o modelo, uma porta de correr que some na parede ao abrir.
 void porta_sala_desenha(const Estado *e) {
     Vector3 p = e->nivel.porta_sala;
-    for (int lado = -1; lado <= 1; lado += 2) // padrão MAP: um pilar de cada lado do batente
-        texturas_caixa_mat(e, MATERIAL_CONCRETO, (Vector3){p.x, 1.1f, p.z + lado * 0.83f},
-                           (Vector3){0.3f, 2.2f, 0.34f}, texturas_modo(MATERIAL_CONCRETO, 7 + lado), WHITE);
+    SequenciaCaixas pilares = texturas_seq(e, MATERIAL_CONCRETO); // os dois com um envio do lote
+    for (int lado = -1; lado <= 1; lado += 2)                       // padrão MAP: um pilar de cada lado
+        texturas_seq_caixa(&pilares, (Vector3){p.x, 1.1f, p.z + lado * 0.83f}, (Vector3){0.3f, 2.2f, 0.34f},
+                           texturas_modo(MATERIAL_CONCRETO, 7 + lado), WHITE);
+    texturas_seq_fim(&pilares);
     if (porta_bunker_desenha(e)) return;
     texturas_caixa_mat(e, MATERIAL_PORTA, (Vector3){p.x, 1.1f, p.z + 1.4f * porta_sala_abertura(e)},
                        (Vector3){0.16f, 2.2f, 1.32f}, texturas_modo(MATERIAL_PORTA, 0), WHITE);

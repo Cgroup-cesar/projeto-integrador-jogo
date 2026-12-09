@@ -26,6 +26,19 @@ void texturas_caixa(Texture2D textura, Vector3 centro, Vector3 tamanho, ModoUV u
 // padrão (sem mapas). Para uma peça solta; laços de muitas peças ligam o material uma vez (posfx_material).
 void texturas_caixa_mat(const Estado *e, TipoMaterial m, Vector3 centro, Vector3 tamanho, ModoUV uv,
                         Color tinta);
+// Várias caixas soltas do mesmo material, uma depois da outra, sem nada desenhado no meio: o mesmo resultado
+// de chamar texturas_caixa_mat em cada uma, mas com 2 envios do lote no total em vez de 2 por caixa (cada
+// envio custa uma cópia na GPU e uma espera). Uso: s = texturas_seq(e, m); texturas_seq_caixa(&s, ...) várias
+// vezes; texturas_seq_fim(&s).
+typedef struct {
+    const Estado *e;
+    TipoMaterial m;
+    int n;          // caixas desenhadas até aqui
+    bool com_mapas; // o material ligou os mapas (sem eles, a partir da 2ª caixa vale a superfície padrão)
+} SequenciaCaixas;
+SequenciaCaixas texturas_seq(const Estado *e, TipoMaterial m);
+void texturas_seq_caixa(SequenciaCaixas *s, Vector3 centro, Vector3 tamanho, ModoUV uv, Color tinta);
+void texturas_seq_fim(SequenciaCaixas *s);
 // Quadro com textura (decalque): `direita` e `cima` são os semieixos inteiros (a normal é direita × cima).
 void texturas_quadro(Texture2D textura, Vector3 centro, Vector3 direita, Vector3 cima, Color tinta);
 

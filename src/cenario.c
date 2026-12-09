@@ -136,16 +136,17 @@ static const Vector3 FIOS[][3] = {
 
 static void desenha_dutos(const Estado *e) {
     Color cor = {0x30, 0x33, 0x2e, 255};
+    SequenciaCaixas metal = texturas_seq(e, MATERIAL_METAL); // todos os trechos com um envio do lote
     // laço de desenho: cada trecho vira uma caixa fina entre os dois pontos
     for (size_t i = 0; i < sizeof(DUTOS) / sizeof(DUTOS[0]); i++) {
         Vector3 a = DUTOS[i][0], b = DUTOS[i][1];
         Vector3 tam = {fabsf(b.x - a.x) + 0.07f, 0.07f, fabsf(b.z - a.z) + 0.07f};
-        ModoUV uv = texturas_modo(MATERIAL_METAL, 30 + (int)i);
-        texturas_caixa_mat(e, MATERIAL_METAL, Vector3Lerp(a, b, 0.5f), tam, uv, cor);
-        uv = texturas_modo(MATERIAL_METAL, 40 + (int)i);
-        texturas_caixa_mat(e, MATERIAL_METAL, a, (Vector3){0.2f, 0.16f, 0.2f}, uv,
-                       cor);
+        texturas_seq_caixa(&metal, Vector3Lerp(a, b, 0.5f), tam, texturas_modo(MATERIAL_METAL, 30 + (int)i),
+                           cor);
+        texturas_seq_caixa(&metal, a, (Vector3){0.2f, 0.16f, 0.2f}, texturas_modo(MATERIAL_METAL, 40 + (int)i),
+                           cor);
     }
+    texturas_seq_fim(&metal);
 }
 
 static void desenha_grelhas(const Estado *e) {

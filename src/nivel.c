@@ -488,8 +488,12 @@ static void desenha_moveis(const Estado *e, bool completo) {
     Vector3 cam = e->camera.position; // sem o modelo, a caixa em que a câmera está (entrando ou saindo) some
     Color cinza = {0x22, 0x26, 0x24, 255};
     Vector3 con = n->console;
-    metal(e, (Vector3){con.x, 0.5f, con.z - 0.6f}, (Vector3){1.6f, 1.0f, 0.8f}, COR_OLIVA, 1);
-    metal(e, (Vector3){con.x, 1.02f, con.z - 0.75f}, (Vector3){1.5f, 0.06f, 0.5f}, cinza, 2);
+    SequenciaCaixas mesa = texturas_seq(e, MATERIAL_METAL); // a mesa do console e o tampo: um envio só
+    texturas_seq_caixa(&mesa, (Vector3){con.x, 0.5f, con.z - 0.6f}, (Vector3){1.6f, 1.0f, 0.8f},
+                       texturas_modo(MATERIAL_METAL, 1), COR_OLIVA);
+    texturas_seq_caixa(&mesa, (Vector3){con.x, 1.02f, con.z - 0.75f}, (Vector3){1.5f, 0.06f, 0.5f},
+                       texturas_modo(MATERIAL_METAL, 2), cinza);
+    texturas_seq_fim(&mesa);
     escotilha_desenha(e); // a escada e a tampa: em todos os passes (o reflexo não pode mostrar o vão aberto)
     if (completo) {
         caixas_desenha(e);
@@ -616,9 +620,12 @@ static void desenha(const Estado *e, bool com_chao) {
     float meio_x = (n->vidro_x0 + n->vidro_x1) * 0.5f, vl = n->vidro_x1 - n->vidro_x0;
     texturas_caixa_mat(e, MATERIAL_CONCRETO, (Vector3){meio_x, 0.45f, n->vidro_z},
                    (Vector3){vl, 0.9f, 0.4f}, texturas_modo(MATERIAL_CONCRETO, 99), WHITE); // mureta
-    for (int i = 0; i <= 3; i++) // montantes do vidro
-        metal(e, (Vector3){n->vidro_x0 + i * vl / 3.0f, 1.95f, n->vidro_z}, (Vector3){0.12f, 2.1f, 0.14f},
-              (Color){0x1c, 0x20, 0x1e, 255}, 20 + i);
+    SequenciaCaixas montantes = texturas_seq(e, MATERIAL_METAL); // um envio do lote para os 4
+    for (int i = 0; i <= 3; i++)                                    // montantes do vidro
+        texturas_seq_caixa(&montantes, (Vector3){n->vidro_x0 + i * vl / 3.0f, 1.95f, n->vidro_z},
+                           (Vector3){0.12f, 2.1f, 0.14f}, texturas_modo(MATERIAL_METAL, 20 + i),
+                           (Color){0x1c, 0x20, 0x1e, 255});
+    texturas_seq_fim(&montantes);
     desenha_moveis(e, com_chao);
     desenha_luminarias(e);
     desenha_portas_e_duto(e);

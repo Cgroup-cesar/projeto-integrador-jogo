@@ -300,9 +300,9 @@ void posfx_contraluz(const Estado *e, Color cor, float intensidade) {
 
 // O material da geometria que vem a seguir: liga a normal e o ORM dele nas unidades fixas. Sai o lote
 // pendente antes (ele foi montado com o material anterior).
-void posfx_material(const Estado *e, TipoMaterial m) {
+bool posfx_material(const Estado *e, TipoMaterial m) {
     const Recursos *r = &e->rec;
-    if (!r->luz_ok || r->material_normal[m].id == 0 || !qualidade()->mapas) return;
+    if (!r->luz_ok || r->material_normal[m].id == 0 || !qualidade()->mapas) return false;
     rlDrawRenderBatchActive();
     rlActiveTextureSlot(UNIDADE_NORMAL);
     rlEnableTexture(r->material_normal[m].id);
@@ -312,6 +312,7 @@ void posfx_material(const Estado *e, TipoMaterial m) {
     float sim = 1.0f, nao = 0.0f;
     SetShaderValue(r->luz, r->loc_luz_usa_mapas, &sim, SHADER_UNIFORM_FLOAT);
     SetShaderValue(r->luz, r->loc_luz_triplanar, &nao, SHADER_UNIFORM_FLOAT);
+    return true;
 }
 
 // O material inteiro (cor, normal e ORM) projetado pela posição no mundo, uma repetição a cada `metros`:

@@ -269,6 +269,25 @@ void texturas_caixa_mat(const Estado *e, TipoMaterial m, Vector3 centro, Vector3
     posfx_superficie(e, POSFX_RUGOSIDADE_PADRAO, 0.0f);
 }
 
+SequenciaCaixas texturas_seq(const Estado *e, TipoMaterial m) {
+    return (SequenciaCaixas){e, m, 0, false};
+}
+
+// Igual a texturas_caixa_mat em cada caixa: a 1ª liga o material; com os mapas ligados, o estado já é o mesmo
+// para as seguintes (a rugosidade e o metal do uniforme não valem quando há mapas); sem mapas, o
+// texturas_caixa_mat teria voltado à superfície padrão depois da 1ª, e é o que se faz aqui, uma vez só.
+void texturas_seq_caixa(SequenciaCaixas *s, Vector3 centro, Vector3 tamanho, ModoUV uv, Color tinta) {
+    if (s->n == 0) s->com_mapas = posfx_material(s->e, s->m);
+    else if (s->n == 1 && !s->com_mapas) posfx_superficie(s->e, POSFX_RUGOSIDADE_PADRAO, 0.0f);
+    texturas_caixa(s->e->rec.material[s->m], centro, tamanho, uv, tinta);
+    s->n++;
+}
+
+void texturas_seq_fim(SequenciaCaixas *s) {
+    if (s->n > 0) posfx_superficie(s->e, POSFX_RUGOSIDADE_PADRAO, 0.0f);
+    s->n = 0;
+}
+
 void texturas_quadro(Texture2D textura, Vector3 centro, Vector3 direita, Vector3 cima, Color tinta) {
     if (textura.id == 0) return;
     Vector3 d = Vector3Scale(direita, 0.5f), c = Vector3Scale(cima, 0.5f);
