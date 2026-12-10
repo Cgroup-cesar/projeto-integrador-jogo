@@ -196,14 +196,22 @@ Medido no Iris Xe (Alder Lake-P, Linux, Mesa 26.2, perfil de energia `performanc
 
 | Preset | Média | FPS | Pior 1% |
 |---|---|---|---|
-| Baixo | 8,3 ms | 120 | 9,4 ms |
-| Médio | 12,0 ms | 83 | 13,2 ms |
-| **Alto** | **15,0 ms** | **67** | **15,8 ms** |
+| Baixo | 5,4 ms | 184 | 6,4 ms |
+| Médio | 10,4 ms | 97 | 11,5 ms |
+| **Alto** | **13,6 ms** | **74** | **14,5 ms** |
 | Ultra | 114,5 ms | 9 | 116,3 ms |
+
+(Depois do recorte dos modelos fora da vista, decisão 154, e do teto do Baixo em 960 × 540. Antes deles, o
+Alto fazia 15,0 ms e o Baixo 8,3 ms.)
 
 No Alto em tela cheia, por fase (8 s cada): R1 9,9 ms, S1 10,9 ms, S2 11,0 ms, R3 9,9 ms, resposta final
 13,7 ms; o final bom inteiro, com a parte de fora (40 s), 9,7 ms, com o pior 1% em 13,1 ms. Abaixo de 16,6 ms
 o vsync segura 60 FPS; acima disso ele cai para 30, por isso o teto do Alto tem folga.
+
+O custo fixo da GPU (o que não muda com a resolução, medido numa janela de 320 × 200 no Alto) é de 5,0 ms:
+os draws dos modelos (as 7 câmeras de segurança têm ~88 mil triângulos cada), os ~530 envios do lote do modo
+imediato e os três passes de geometria. A CPU, para montar o quadro, gasta só ~1,6 ms: o resto do tempo ela
+espera a GPU no `EndDrawing`.
 
 O tempo de GPU de cada passe sai do próprio driver da Intel no Linux, sem ferramenta extra:
 
