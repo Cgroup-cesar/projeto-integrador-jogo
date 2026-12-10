@@ -562,6 +562,11 @@ static void le_argumentos(Estado *e, int argc, char **argv) {
         if (strcmp(argv[i], "--vhs") == 0 && i + 1 < argc) sscanf(argv[++i], "%d", &vhs_inicial);
         if (strcmp(argv[i], "--sanidade") == 0 && i + 1 < argc) sscanf(argv[++i], "%f", &sanidade_inicial);
         if (strcmp(argv[i], "--galeria-vhs") == 0 && i + 1 < argc) pasta_galeria = argv[++i];
+        if (strcmp(argv[i], "--vitrine-qualidade") == 0) { // troca de qualidade sozinha (teste)
+            float s = 2.0f;
+            if (i + 1 < argc && argv[i + 1][0] != '-') sscanf(argv[++i], "%f", &s);
+            graficos_vitrine(s);
+        }
         if (strcmp(argv[i], "--vitrine-vhs") == 0) {
             vitrine_vhs_s = 4.0f;
             if (i + 1 < argc && argv[i + 1][0] != '-') sscanf(argv[++i], "%f", &vitrine_vhs_s);

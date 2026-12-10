@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 static MedidorQuadros medidor;
+static float vitrine_s, vitrine_t; // --vitrine-qualidade: o intervalo e o tempo desde a última troca
 static int nivel_medido = -1; // o nível que está sendo medido (mudou: espera de novo antes de contar)
 
 // Só a partida em 3D conta: o menu, a intro e as telas do fim são leves e enganariam a média. Pausado ou
@@ -19,6 +20,10 @@ static bool mede(const Estado *e) {
 // `dt` é o tempo do quadro (limitado a DT_MAXIMO = 0,05 s, ainda bem acima do limite de 1/55 s).
 void graficos_atualiza(Estado *e, float dt) {
     if (e->in.f4) e->mostra_fps = !e->mostra_fps; // vale em qualquer tela, inclusive no modo feira
+    if (vitrine_s > 0.0f && (vitrine_t += dt) >= vitrine_s) { // a próxima, de cima para baixo, em ciclo
+        vitrine_t = 0.0f;
+        qualidade_escolhe((NivelQualidade)((qualidade()->nivel + QUALIDADE_TOTAL - 1) % QUALIDADE_TOTAL));
+    }
     int nivel = (int)qualidade()->nivel;
     if (!mede(e)) {
         nivel_medido = -1; // ao voltar a medir, a espera recomeça
@@ -85,4 +90,10 @@ void graficos_desenha(const Estado *e) {
     DrawRectangleRec(caixa, Fade(BLACK, 0.65f));
     Color cor = fps >= 55 ? COR_FOSFORO : fps >= 30 ? COR_AMBAR : COR_ALARME; // verde, âmbar, vermelho
     ui_texto(e, texto, (Vector2){caixa.x + 8 * s, caixa.y + 5 * s}, tamanho, cor);
+}
+
+void graficos_vitrine(float segundos) {
+    vitrine_s = segundos;
+    vitrine_t = 0.0f;
+    if (segundos > 0.0f) qualidade_define_automatica(false); // a vitrine escolhe; o automático não mexe
 }

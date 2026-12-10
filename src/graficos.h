@@ -13,5 +13,8 @@ void graficos_desenha(const Estado *e);
 void graficos_texto_menu(char *saida, size_t tamanho);
 // Avança (+1) ou volta (−1) na lista Automático → Alto → Médio → Baixo.
 void graficos_troca(int passo);
+// Teste (--vitrine-qualidade s): troca de nível sozinha a cada `s` segundos (Alto, Médio, Baixo, Ultra...),
+// com o jogo rodando, para conferir que nenhuma troca quebra a imagem. 0 = desligada.
+void graficos_vitrine(float segundos);
 
 #endif
