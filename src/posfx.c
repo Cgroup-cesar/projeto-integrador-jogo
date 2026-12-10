@@ -501,6 +501,7 @@ void posfx_termina_cena(const Estado *e) {
 
 void posfx_desenha(const Estado *e) {
     const Recursos *r = &e->rec;
+    Texture2D quadro = efeitos_antisserrilha(e); // sem os degraus das bordas (o alvo não tem MSAA)
     // A textura do render target fica de cabeça para baixo: altura negativa desvira.
     Rectangle origem = {0, 0, (float)r->alvo.texture.width, -(float)r->alvo.texture.height};
     Rectangle destino = {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
@@ -512,13 +513,13 @@ void posfx_desenha(const Estado *e) {
     if (amplia && vhs_comeca(e)) {
         BeginTextureMode(r->alvo_vhs);
         Rectangle cena = {0, 0, (float)r->alvo_largura, (float)r->alvo_altura};
-        DrawTexturePro(r->alvo.texture, origem, cena, (Vector2){0, 0}, 0.0f, WHITE);
+        DrawTexturePro(quadro, origem, cena, (Vector2){0, 0}, 0.0f, WHITE);
         vhs_termina(e);
         EndTextureMode();
         DrawTexturePro(r->alvo_vhs.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
         return;
     }
     bool com_vhs = vhs_comeca(e);
-    DrawTexturePro(r->alvo.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
+    DrawTexturePro(quadro, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
     if (com_vhs) vhs_termina(e);
 }
