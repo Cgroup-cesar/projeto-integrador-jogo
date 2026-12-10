@@ -84,6 +84,7 @@ static void le_entrada(Entrada *in) {
     in->f1 = IsKeyPressed(KEY_F1);
     in->f2 = IsKeyPressed(KEY_F2);
     in->f3 = IsKeyPressed(KEY_F3);
+    in->f4 = IsKeyPressed(KEY_F4);
     in->f5 = IsKeyPressed(KEY_F5);
     in->f7 = IsKeyPressed(KEY_F7);
     in->f9 = IsKeyPressed(KEY_F9);
@@ -557,6 +558,7 @@ static void le_argumentos(Estado *e, int argc, char **argv) {
         if (strcmp(argv[i], "--smoke") == 0) e->modo_smoke = true;
         if (strcmp(argv[i], "--feira") == 0) e->modo_feira = true;
         if (strcmp(argv[i], "--mudo") == 0) mudo = true;
+        if (strcmp(argv[i], "--fps") == 0) e->mostra_fps = true; // abre com o contador do F4 ligado
         if (strcmp(argv[i], "--vhs") == 0 && i + 1 < argc) sscanf(argv[++i], "%d", &vhs_inicial);
         if (strcmp(argv[i], "--sanidade") == 0 && i + 1 < argc) sscanf(argv[++i], "%f", &sanidade_inicial);
         if (strcmp(argv[i], "--galeria-vhs") == 0 && i + 1 < argc) pasta_galeria = argv[++i];

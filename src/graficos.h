@@ -6,7 +6,9 @@
 
 #include "estado.h"
 
-void graficos_atualiza(Estado *e, float dt); // no automático, mede os quadros da partida e desce se precisar
+void graficos_atualiza(Estado *e, float dt); // F4 e, no automático, mede os quadros e desce se precisar
+// F4 ligado: o FPS, o tempo do quadro, a qualidade e a resolução da cena, no canto de baixo à direita.
+void graficos_desenha(const Estado *e);
 // O texto da linha do menu ("GRÁFICOS: AUTOMÁTICO (ALTO)", "GRÁFICOS: MÉDIO"...).
 void graficos_texto_menu(char *saida, size_t tamanho);
 // Avança (+1) ou volta (−1) na lista Automático → Alto → Médio → Baixo.

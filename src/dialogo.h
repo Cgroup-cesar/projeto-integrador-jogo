@@ -234,6 +234,8 @@ typedef enum {
     TXT_GRAFICOS_MEDIO,
     TXT_GRAFICOS_BAIXO,
     TXT_GRAFICOS_ULTRA,
+    TXT_FPS,           // o contador do F4
+    TXT_PAUSA_DICA_FPS,
     TXT_TOTAL
 } TextoId;
 

@@ -9,6 +9,7 @@
 #include "fita.h"
 #include "crt.h"
 #include "clique.h"
+#include "graficos.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -431,9 +432,14 @@ static void desenha_pausa(const Estado *e) {
     float s = ui_escala();
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.7f));
     falha_chuvisco(e, TELAS_ESTATICA_ALFA, TELAS_ESTATICA_PICO, false); // bem fraco: só um grão de fita
-    ui_texto_centro(e, dialogo_texto(TXT_PAUSA), 240 * s, 52 * s, COR_FOSFORO);
-    desenha_opcao(e, dialogo_texto(TXT_PAUSA_CONTINUAR), 350 * s, e->menu.cursor == 0, 0);
-    desenha_opcao(e, dialogo_texto(TXT_PAUSA_MENU), 400 * s, e->menu.cursor == 1, 1);
+    // tudo acima da caixa das legendas (ela fica por cima, no rodapé)
+    ui_texto_centro(e, dialogo_texto(TXT_PAUSA), 190 * s, 52 * s, COR_FOSFORO);
+    char graficos[96];
+    graficos_texto_menu(graficos, sizeof(graficos));
+    desenha_opcao(e, dialogo_texto(TXT_PAUSA_CONTINUAR), 290 * s, e->menu.cursor == 0, 0);
+    desenha_opcao(e, graficos, 340 * s, e->menu.cursor == 1, 1);
+    desenha_opcao(e, dialogo_texto(TXT_PAUSA_MENU), 390 * s, e->menu.cursor == 2, 2);
+    ui_texto_centro(e, dialogo_texto(TXT_PAUSA_DICA_FPS), 445 * s, 16 * s, Fade(COR_FOSFORO, 0.45f));
 }
 
 // ------------------------------------------------------------------ desenho: HUD

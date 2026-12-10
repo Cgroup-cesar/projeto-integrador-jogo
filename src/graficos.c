@@ -3,6 +3,7 @@
 #include "graficos.h"
 #include "qualidade.h"
 #include "dialogo.h"
+#include "ui.h"
 #include <stdio.h>
 
 static MedidorQuadros medidor;
@@ -17,6 +18,7 @@ static bool mede(const Estado *e) {
 
 // `dt` é o tempo do quadro (limitado a DT_MAXIMO = 0,05 s, ainda bem acima do limite de 1/55 s).
 void graficos_atualiza(Estado *e, float dt) {
+    if (e->in.f4) e->mostra_fps = !e->mostra_fps; // vale em qualquer tela, inclusive no modo feira
     int nivel = (int)qualidade()->nivel;
     if (!mede(e)) {
         nivel_medido = -1; // ao voltar a medir, a espera recomeça
@@ -61,4 +63,26 @@ void graficos_troca(int passo) {
     qualidade_define_automatica(i == 0); // o automático recomeça do Alto
     qualidade_escolhe(NIVEIS[i]);
     nivel_medido = -1;
+}
+
+// "74 FPS · 13,5 ms · AUTOMÁTICO (ALTO) · cena 1152×720": o FPS é a média da raylib (meio segundo), e o tempo
+// sai dele (o de um quadro só pula demais para ler).
+void graficos_desenha(const Estado *e) {
+    if (!e->mostra_fps) return;
+    char nivel[64], texto[160];
+    const char *nome = dialogo_texto(NOMES[qualidade()->nivel]);
+    if (qualidade_automatica())
+        snprintf(nivel, sizeof(nivel), dialogo_texto(TXT_GRAFICOS_AUTO), nome);
+    else
+        snprintf(nivel, sizeof(nivel), "%s", nome);
+    int fps = GetFPS(), decimos = fps > 0 ? (int)(10000.0f / (float)fps + 0.5f) : 0; // ms × 10
+    snprintf(texto, sizeof(texto), dialogo_texto(TXT_FPS), fps, decimos / 10, decimos % 10, nivel,
+             e->rec.alvo_largura, e->rec.alvo_altura);
+    float s = ui_escala(), tamanho = 16.0f * s;
+    Vector2 m = ui_mede(e, texto, tamanho);
+    Rectangle caixa = {GetScreenWidth() - m.x - 28 * s, GetScreenHeight() - m.y - 26 * s, m.x + 16 * s,
+                       m.y + 10 * s};
+    DrawRectangleRec(caixa, Fade(BLACK, 0.65f));
+    Color cor = fps >= 55 ? COR_FOSFORO : fps >= 30 ? COR_AMBAR : COR_ALARME; // verde, âmbar, vermelho
+    ui_texto(e, texto, (Vector2){caixa.x + 8 * s, caixa.y + 5 * s}, tamanho, cor);
 }
