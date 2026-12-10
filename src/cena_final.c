@@ -354,6 +354,15 @@ static void osd(const Estado *e, float h) {
     ui_texto(e, linha, (Vector2){m, h - m - tam}, tam, cor);
 }
 
+// O círculo em degradê nas duas raylibs: até a 5.5 o centro vinha em dois inteiros; na 6.0, num Vector2.
+static void circulo_degrade(Vector2 c, float raio, Color dentro, Color fora) {
+#if RAYLIB_VERSION_MAJOR < 6
+    DrawCircleGradient((int)c.x, (int)c.y, raio, dentro, fora);
+#else
+    DrawCircleGradient(c, raio, dentro, fora);
+#endif
+}
+
 // O clarão do vão aberto, visto de baixo: o halo e o risco horizontal, por cima da cena.
 static void ofusca(const Estado *e, float w, float h) {
     float k = regras_cena_escotilha(e->fim.tempo);
@@ -364,8 +373,8 @@ static void ofusca(const Estado *e, float w, float h) {
     float raio = h * 0.45f * k * perto;
     Color luz = {255, 246, 225, 255};
     BeginBlendMode(BLEND_ADDITIVE);
-    DrawCircleGradient(p, raio, Fade(luz, 0.55f * k), Fade(luz, 0.0f));
-    DrawCircleGradient(p, raio * 0.18f, Fade(WHITE, 0.95f * k), Fade(luz, 0.0f));
+    circulo_degrade(p, raio, Fade(luz, 0.55f * k), Fade(luz, 0.0f));
+    circulo_degrade(p, raio * 0.18f, Fade(WHITE, 0.95f * k), Fade(luz, 0.0f));
     float risco = w * 0.5f * k * perto, alto = h * 0.006f;
     DrawRectangleGradientH((int)(p.x - risco), (int)(p.y - alto), (int)risco, (int)(alto * 2),
                            Fade(luz, 0.0f), Fade(luz, 0.5f * k));
