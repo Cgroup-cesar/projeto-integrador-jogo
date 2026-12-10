@@ -5,6 +5,7 @@
 #include "ui.h"
 #include "jogador.h"
 #include "posfx.h"
+#include "limites.h"
 #include <math.h>
 
 typedef struct {
@@ -135,7 +136,7 @@ void cameras_descarrega(Recursos *rec) {
 // O modelo: a traseira no eixo, escalado pelo comprimento, inclinado e virado (o normal + o que o motor
 // mexeu), na ponta do braço.
 static Matrix transforma(const Model *m, const CameraSeguranca *c, float giro, float inclina) {
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = CAMERA_COMPRIMENTO_M / fmaxf(0.01f, b.max.z - b.min.z);
     Vector3 traseira = {(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f, b.min.z};
     Matrix m1 = MatrixMultiply(MatrixTranslate(-traseira.x, -traseira.y, -traseira.z), MatrixScale(s, s, s));
@@ -157,7 +158,7 @@ static void suporte(const CameraSeguranca *c) {
 void cameras_desenha(const Estado *e) {
     if (!e->rec.tem_cameras) return;
     const Model *m = &e->rec.modelo_camera;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     bool led = fmodf(e->tempo_total, 1.6f) < 0.5f; // o REC pisca
     posfx_superficie(e, 0.35f, 0.8f);               // o suporte é de aço
     for (int i = 0; i < N_CAMERAS; i++)             // laço de desenho: o suporte de cada câmera
@@ -167,6 +168,7 @@ void cameras_desenha(const Estado *e) {
         float giro = i < MAX_CAMERAS ? e->camera_giro[i] : 0.0f;
         float inclina = i < MAX_CAMERAS ? e->camera_inclina[i] : 0.0f;
         Matrix t = transforma(m, &CAMERAS[i], giro, inclina);
+        if (!limites_na_tela(b, t)) continue; // fora do que este passe vê (88 mil triângulos cada)
         for (int k = 0; k < m->meshCount; k++) // laço de desenho: as peças do modelo
             DrawMesh(m->meshes[k], m->materials[m->meshMaterial[k]], t);
         Vector3 frente = Vector3Transform((Vector3){b.max.x * 0.6f, b.max.y * 0.55f, b.max.z * 0.7f}, t);

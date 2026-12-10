@@ -38,7 +38,7 @@ void posfx_contraluz(const Estado *e, Color cor, float intensidade);
 // Entre comeca_luz e termina_luz: o material PBR do que vem a seguir (mapas de normal e ORM do material), ou
 // uma superfície sem mapas (rugosidade e metal fixos). Fora de rlPushMatrix/rlPopMatrix (enviam o lote).
 #define POSFX_RUGOSIDADE_PADRAO 0.7f
-void posfx_material(const Estado *e, TipoMaterial m);
+bool posfx_material(const Estado *e, TipoMaterial m); // true: ligou os mapas (sem eles, não faz nada)
 // O mesmo, projetado pela posição no mundo (uma repetição a cada `metros`), para modelos com UV própria.
 void posfx_material_triplanar(const Estado *e, TipoMaterial m, float metros);
 // O vidro: entre as duas, o shader de luz no modo vidro, sem escrever profundidade. false = sem shader.

@@ -5,6 +5,7 @@
 #include "audio_sintese.h"
 #include "ui.h"
 #include "rlgl.h"
+#include "limites.h"
 #include <math.h>
 
 // O modelo vem deitado no eixo X. +1: a lente fica no lado +X; -1: no lado -X. O lanterna.glb atual tem a
@@ -119,7 +120,7 @@ static Vector3 lente(Mao m) {
 // O eixo X do modelo vira a frente do olhar; o resto da base sai do produto vetorial (rotação própria).
 static void desenha_modelo(const Estado *e, Mao m) {
     const Model *modelo = &e->rec.modelo_lanterna;
-    BoundingBox caixa = GetModelBoundingBox(*modelo);
+    BoundingBox caixa = limites_modelo(modelo);
     Vector3 centro = Vector3Scale(Vector3Add(caixa.min, caixa.max), 0.5f);
     float escala = LANTERNA_COMPRIMENTO_M / fmaxf(0.001f, caixa.max.x - caixa.min.x);
     Vector3 x = Vector3Scale(m.frente, LENTE_EM_X), z = Vector3CrossProduct(x, m.cima);

@@ -3,6 +3,7 @@
 // para o vidro) e é escalado pela largura, com a base apoiada no tampo da mesa.
 #include "console_modelo.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 void console_modelo_carrega(Recursos *rec) {
@@ -30,7 +31,7 @@ void console_modelo_descarrega(Recursos *rec) {
 bool console_modelo_desenha(const Estado *e) {
     if (!e->rec.tem_terminal) return false;
     const Model *m = &e->rec.modelo_terminal;
-    BoundingBox caixa = GetModelBoundingBox(*m);
+    BoundingBox caixa = limites_modelo(m);
     float largura = fmaxf(0.01f, caixa.max.z - caixa.min.z); // de lado a lado (o modelo olha para +X)
     float escala = CONSOLE_TERMINAL_LARGURA_M / largura;
     Vector3 centro = Vector3Scale(Vector3Add(caixa.min, caixa.max), 0.5f);
@@ -39,6 +40,8 @@ bool console_modelo_desenha(const Estado *e) {
     // do modelo cai no meio da mesa
     Vector3 pos = {con.x + centro.z * escala, CONSOLE_TAMPO_Y - caixa.min.y * escala,
                    con.z + CONSOLE_TERMINAL_Z - centro.x * escala};
-    DrawModelEx(*m, pos, (Vector3){0, 1, 0}, -90.0f, (Vector3){escala, escala, escala}, WHITE);
+    Vector3 tam = {escala, escala, escala};
+    if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, -90.0f, tam)) // fora do que o passe vê: pula
+        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, -90.0f, tam, WHITE);
     return true;
 }

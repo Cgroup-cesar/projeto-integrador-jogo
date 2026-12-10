@@ -7,6 +7,7 @@
 #include "qualidade.h"
 #include "rlgl.h"
 #include "raymath.h"
+#include <math.h>
 #include <stddef.h>
 
 static bool usa_glsl_100(void) {
@@ -52,11 +53,14 @@ RenderTexture2D posfx_cria_alvo_float(int w, int h, int formato, int profundidad
     return t;
 }
 
+// O framebuffer primeiro: rlUnloadFramebuffer consulta a profundidade presa a ele e a apaga (como faz a
+// UnloadRenderTexture da raylib). Antes a profundidade era apagada aqui também, e na segunda vez o mesmo ID
+// já podia ser de uma textura nova, que sumia: trocar de qualidade com o jogo rodando deixava a tela
+// vermelha ou preta (quando a ordem dos IDs mudou, com o alvo do FXAA).
 void posfx_libera_alvo_float(RenderTexture2D *t) {
     if (t->id == 0) return;
-    rlUnloadTexture(t->texture.id);
-    if (t->depth.id != 0) rlUnloadTexture(t->depth.id);
     rlUnloadFramebuffer(t->id);
+    rlUnloadTexture(t->texture.id);
     *t = (RenderTexture2D){0};
 }
 
@@ -68,14 +72,28 @@ static void libera_hdr(RenderTexture2D *t) {
     posfx_libera_alvo_float(t);
 }
 
-static void cria_alvo(Recursos *rec, int largura_janela, int altura_janela) {
+// O tamanho da cena 3D para uma janela: a escala do preset e, se passar do teto de pixels, a mesma proporção
+// reduzida até caber (a cena é ampliada até a janela; o custo dela cresce com os pixels).
+static void tamanho_alvo(int largura_janela, int altura_janela, int *w, int *h) {
     float escala = usa_glsl_100() ? ESCALA_RENDER : qualidade()->escala;
-    int w = (int)(largura_janela * escala);
-    int h = (int)(altura_janela * escala);
-    if (w < 64) w = 64;
-    if (h < 36) h = 36;
+    float fw = largura_janela * escala, fh = altura_janela * escala;
+    int teto = usa_glsl_100() ? 0 : qualidade()->pixels_max;
+    if (teto > 0 && fw * fh > (float)teto) {
+        float k = sqrtf((float)teto / (fw * fh));
+        fw *= k;
+        fh *= k;
+    }
+    *w = fw < 64.0f ? 64 : (int)fw;
+    *h = fh < 36.0f ? 36 : (int)fh;
+}
+
+static void cria_alvo(Recursos *rec, int largura_janela, int altura_janela) {
+    int w, h;
+    tamanho_alvo(largura_janela, altura_janela, &w, &h);
     rec->alvo = LoadRenderTexture(w, h);
     rec->alvo_susto = LoadRenderTexture(w, h);
+    rec->alvo_vhs = LoadRenderTexture(w, h);
+    SetTextureFilter(rec->alvo_vhs.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(rec->alvo.texture, TEXTURE_FILTER_BILINEAR);
     rec->hdr = usa_glsl_100() ? (RenderTexture2D){0} : cria_hdr(w, h);
     float fr = qualidade()->reflexo;
@@ -96,6 +114,7 @@ static void cria_alvo(Recursos *rec, int largura_janela, int altura_janela) {
 static void libera_alvo(Recursos *rec) {
     UnloadRenderTexture(rec->alvo);
     UnloadRenderTexture(rec->alvo_susto);
+    UnloadRenderTexture(rec->alvo_vhs);
     libera_hdr(&rec->hdr);
     libera_hdr(&rec->reflexo);
 }
@@ -287,9 +306,9 @@ void posfx_contraluz(const Estado *e, Color cor, float intensidade) {
 
 // O material da geometria que vem a seguir: liga a normal e o ORM dele nas unidades fixas. Sai o lote
 // pendente antes (ele foi montado com o material anterior).
-void posfx_material(const Estado *e, TipoMaterial m) {
+bool posfx_material(const Estado *e, TipoMaterial m) {
     const Recursos *r = &e->rec;
-    if (!r->luz_ok || r->material_normal[m].id == 0 || !qualidade()->mapas) return;
+    if (!r->luz_ok || r->material_normal[m].id == 0 || !qualidade()->mapas) return false;
     rlDrawRenderBatchActive();
     rlActiveTextureSlot(UNIDADE_NORMAL);
     rlEnableTexture(r->material_normal[m].id);
@@ -299,6 +318,7 @@ void posfx_material(const Estado *e, TipoMaterial m) {
     float sim = 1.0f, nao = 0.0f;
     SetShaderValue(r->luz, r->loc_luz_usa_mapas, &sim, SHADER_UNIFORM_FLOAT);
     SetShaderValue(r->luz, r->loc_luz_triplanar, &nao, SHADER_UNIFORM_FLOAT);
+    return true;
 }
 
 // O material inteiro (cor, normal e ORM) projetado pela posição no mundo, uma repetição a cada `metros`:
@@ -432,13 +452,13 @@ void posfx_atualiza(Estado *e, float dt) {
     (void)dt;
     static NivelQualidade nivel = QUALIDADE_TOTAL;
 #if TECLAS_DEBUG
-    if (e->in.f7 && !e->modo_feira) // F7: o próximo preset de qualidade
+    if (e->in.f7 && !e->modo_feira) { // F7: o próximo preset (escolhido à mão: sai do automático)
+        qualidade_define_automatica(false);
         qualidade_escolhe((NivelQualidade)((qualidade()->nivel + 1) % QUALIDADE_TOTAL));
+    }
 #endif
-    float escala = usa_glsl_100() ? ESCALA_RENDER : qualidade()->escala;
-    int w = (int)(GetScreenWidth() * escala), h = (int)(GetScreenHeight() * escala);
-    w = w < 64 ? 64 : w;
-    h = h < 36 ? 36 : h;
+    int w, h;
+    tamanho_alvo(GetScreenWidth(), GetScreenHeight(), &w, &h);
     bool mudou = nivel != QUALIDADE_TOTAL && nivel != qualidade()->nivel;
     nivel = qualidade()->nivel;
     if (mudou) TraceLog(LOG_INFO, "PRECURSOR: qualidade %s", qualidade_nome(nivel));
@@ -481,10 +501,25 @@ void posfx_termina_cena(const Estado *e) {
 
 void posfx_desenha(const Estado *e) {
     const Recursos *r = &e->rec;
+    Texture2D quadro = efeitos_antisserrilha(e); // sem os degraus das bordas (o alvo não tem MSAA)
     // A textura do render target fica de cabeça para baixo: altura negativa desvira.
     Rectangle origem = {0, 0, (float)r->alvo.texture.width, -(float)r->alvo.texture.height};
     Rectangle destino = {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
+    bool amplia =
+        r->alvo_vhs.id != 0 && (GetScreenWidth() > r->alvo_largura || GetScreenHeight() > r->alvo_altura);
+    // Com a cena menor que a janela, o VHS roda no tamanho da cena e só o resultado é ampliado: o filtro já
+    // conta em pixels da cena (o grão, as linhas e a aberração usam `resolucao` = o alvo), e rodá-lo em cada
+    // pixel de uma janela grande custava ~3 ms em tela cheia (3360 × 2100) para quase o mesmo desenho.
+    if (amplia && vhs_comeca(e)) {
+        BeginTextureMode(r->alvo_vhs);
+        Rectangle cena = {0, 0, (float)r->alvo_largura, (float)r->alvo_altura};
+        DrawTexturePro(quadro, origem, cena, (Vector2){0, 0}, 0.0f, WHITE);
+        vhs_termina(e);
+        EndTextureMode();
+        DrawTexturePro(r->alvo_vhs.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
+        return;
+    }
     bool com_vhs = vhs_comeca(e);
-    DrawTexturePro(r->alvo.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
+    DrawTexturePro(quadro, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
     if (com_vhs) vhs_termina(e);
 }

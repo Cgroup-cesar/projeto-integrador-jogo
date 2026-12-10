@@ -5,6 +5,7 @@
 #include "audio_sintese.h"
 #include "posfx.h"
 #include "rlgl.h"
+#include "limites.h"
 #include <math.h>
 
 // ================================================================== estado
@@ -92,7 +93,7 @@ static void acende_luzes(const Estado *e, Vector3 olho, float t) {
 
 // Onde fica o rosto do modelo (fração da caixa, em modelos_criatura.c) e a escala do jogo.
 static Vector3 rosto_do_modelo(const Model *m, float *escala) {
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     Vector3 tam = Vector3Subtract(b.max, b.min), f = esqueleto_modelo()->rosto;
     *escala = CRIATURA_ALTURA_M / fmaxf(0.01f, tam.y);
     return (Vector3){b.min.x + tam.x * f.x, b.min.y + tam.y * f.y, b.min.z + tam.z * f.z};

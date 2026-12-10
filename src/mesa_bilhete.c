@@ -5,6 +5,7 @@
 #include "mesa_bilhete.h"
 #include "cenario.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 
 // As peças de papeis.glb: 0 folha dobrada, 1 bola amassada, 2 folha enrolada, 3 pilha, 4 folha lisa.
@@ -66,14 +67,14 @@ float mesa_bilhete_piscada(const Estado *e) {
 
 static void desenha_folha(const Estado *e, const Folha *f, float tampo) {
     const Model *m = &e->rec.modelo_papeis;
-    BoundingBox b = GetMeshBoundingBox(m->meshes[f->peca]);
+    BoundingBox b = limites_malha(m->meshes[f->peca]);
     float s = MESA_PAPEL_ESCALA;
     Vector3 base = e->nivel.diario;
     Matrix centra = MatrixTranslate(-(b.min.x + b.max.x) * 0.5f, -b.min.y, -(b.min.z + b.max.z) * 0.5f);
     Matrix giro = MatrixRotateY(f->giro * DEG2RAD);
     Matrix lugar = MatrixTranslate(base.x + f->dx, f->no_chao ? 0.0f : tampo + 0.003f, base.z + f->dz);
     Matrix t = MatrixMultiply(MatrixMultiply(MatrixMultiply(centra, MatrixScale(s, s, s)), giro), lugar);
-    DrawMesh(m->meshes[f->peca], m->materials[m->meshMaterial[f->peca]], t);
+    if (limites_na_tela(b, t)) DrawMesh(m->meshes[f->peca], m->materials[m->meshMaterial[f->peca]], t);
 }
 
 void mesa_bilhete_desenha(const Estado *e) {
@@ -81,11 +82,12 @@ void mesa_bilhete_desenha(const Estado *e) {
     float tampo = MESA_ALTURA_M;
     if (e->rec.tem_mesa) {
         const Model *m = &e->rec.modelo_mesa;
-        BoundingBox b = GetModelBoundingBox(*m);
+        BoundingBox b = limites_modelo(m);
         float s = MESA_ALTURA_M / fmaxf(0.01f, b.max.y - b.min.y);
         Vector3 pos = {d.x - (b.min.x + b.max.x) * 0.5f * s, -b.min.y * s,
                        d.z - (b.min.z + b.max.z) * 0.5f * s};
-        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s}, WHITE);
+        if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s})) // fora: pula
+            DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s}, WHITE);
     } else {
         DrawCubeV((Vector3){d.x, tampo * 0.5f, d.z}, (Vector3){MESA_FUNDO_M, tampo, MESA_COMPRIMENTO_M},
                   (Color){0x3a, 0x2c, 0x20, 255});

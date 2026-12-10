@@ -9,6 +9,7 @@
 #include "ui.h"
 #include "posfx.h"
 #include "rlgl.h"
+#include "limites.h"
 #include <math.h>
 #include <string.h>
 
@@ -103,6 +104,7 @@ void armario_modelo_descarrega(Recursos *rec) {
 
 // Uma malha com a cor do armário (como o DrawModelEx faz com o tom).
 static void desenha_malha(const Model *m, Mesh malha, int mat, Matrix t) {
+    if (!limites_na_tela(limites_malha(malha), t)) return; // fora do que este passe vê
     Color *cor = &m->materials[mat].maps[MATERIAL_MAP_DIFFUSE].color, antes = *cor;
     *cor = (Color){(unsigned char)(antes.r * 0xa8 / 255), (unsigned char)(antes.g * 0xb0 / 255),
                    (unsigned char)(antes.b * 0xa0 / 255), antes.a}; // um pouco mais escuro: a lanterna
@@ -126,7 +128,7 @@ bool armario_modelo_desenha(const Estado *e, Vector3 centro, Vector3 tam, Vector
     if (!e->rec.tem_armario) return false;
     const Recursos *rec = &e->rec;
     const Model *m = &rec->modelo_armario;
-    BoundingBox b = GetModelBoundingBox(*m);
+    BoundingBox b = limites_modelo(m);
     float s = tam.y / fmaxf(0.01f, b.max.y - b.min.y);
     float fundo = (b.max.z - b.min.z) * s; // profundidade do modelo já escalado
     float meia =

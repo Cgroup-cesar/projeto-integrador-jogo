@@ -120,10 +120,13 @@ stateDiagram-v2
 | `trilhas.c` | os sons longos gravados: trilha do menu, vozes, coração e passos (o volume vem de `regras_volumes_trilhas`) |
 | `tubulacao_som.c` | os sons da tubulação: a tampa ao entrar na da cela e ao sair pelo duto do corredor (dois trechos cortados de um arquivo ao carregar) e os passos dele por dentro dos canos, numa fonte que anda em linha reta de uma boca à outra |
 | `posfx.c` | render target, luz e névoa |
+| `limites.c` | a caixa (`BoundingBox`) de cada modelo e malha, calculada na primeira vez e guardada: `GetModelBoundingBox` percorre todos os vértices, e no desenho isso se repetia em cada passe |
+| `tarefas.c` | divide um trabalho de carregamento em faixas entre os núcleos (pthreads; no Windows, `CreateThread`); usado por `mapas.c`. Nunca na lógica nem na IA |
 | `vhs.c` | filtro VHS: shader, presets (`VHS_PRESETS`), troca com F1 e o efeito de sanidade (cansaço + fita) |
 | `sanidade.c` | sanidade: queda pela distância da criatura, recuperação, bônus e a barra no topo (regras em `regras_sanidade.c`) |
 | `ui.c` | fonte com fallback, HUD, legendas, diário, pausa |
-| `menu.c` | a tela de início como gravação de fita (▶ PLAY, ● REC, AGO 1985): título que pifa, gancho, frases subliminares, opções em faixas, convite do 1º lugar e a tabela do ranking por cima |
+| `menu.c` | a tela de início como gravação de fita (▶ PLAY, ● REC, AGO 1985): título que pifa, gancho, frases subliminares, opções em faixas (INICIAR, GRÁFICOS, RANKING, SAIR), convite do 1º lugar e a tabela do ranking por cima |
+| `graficos.c` | a qualidade que a pessoa vê: no automático (o padrão), mede os quadros da partida em 3D e desce do Alto para o Médio e o Baixo se a média passar de 1/55 s (`regras_graficos.c`, puro e testado); a linha GRÁFICOS do menu escolhe Automático, Alto, Médio ou Baixo. Nenhum nível muda as texturas |
 | `fita.c` | a fita do avistamento por trás da intro datilografada: 3 fotos de `assets/fita/` com zoom lento, tremida, franjas de cor, OSD da câmera (▶ PLAY, hora, 05.06.1985) e o sinal caindo antes da 3ª linha (`regras_fita_tomada`) |
 | `console_modelo.c` | o computador de época (`assets/modelos/terminal.glb`) em cima da mesa do console, girado para quem chega; sem o arquivo, a tela verde de antes |
 | `caixas.c` | pilhas de caixotes de madeira encostadas nas paredes das salas (`assets/modelos/caixas.glb`), com colisão e as placas "EXÉRCITO BRASILEIRO / CHÃ DE ALEGRIA - PE" sobre o "Fragile" do modelo; sem o arquivo, caixas simples |

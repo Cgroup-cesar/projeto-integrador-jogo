@@ -40,6 +40,8 @@
 #include "efeitos.h"
 #include "qualidade.h"
 #include "controle.h"
+#include "limites.h"
+#include "graficos.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -82,6 +84,7 @@ static void le_entrada(Entrada *in) {
     in->f1 = IsKeyPressed(KEY_F1);
     in->f2 = IsKeyPressed(KEY_F2);
     in->f3 = IsKeyPressed(KEY_F3);
+    in->f4 = IsKeyPressed(KEY_F4);
     in->f5 = IsKeyPressed(KEY_F5);
     in->f7 = IsKeyPressed(KEY_F7);
     in->f9 = IsKeyPressed(KEY_F9);
@@ -500,6 +503,7 @@ static void piloto_entrada(Estado *e, Entrada *in, float dt) {
 // ================================================================== atualiza e desenha
 static void atualiza(Estado *e, float dt) {
     e->tempo_total += dt;
+    graficos_atualiza(e, dt); // a qualidade automática: antes do posfx, que recria os alvos se o nível mudou
     posfx_atualiza(e, dt);
     vhs_atualiza(e, dt);
     jogo_atualiza(e, dt);
@@ -554,9 +558,15 @@ static void le_argumentos(Estado *e, int argc, char **argv) {
         if (strcmp(argv[i], "--smoke") == 0) e->modo_smoke = true;
         if (strcmp(argv[i], "--feira") == 0) e->modo_feira = true;
         if (strcmp(argv[i], "--mudo") == 0) mudo = true;
+        if (strcmp(argv[i], "--fps") == 0) e->mostra_fps = true; // abre com o contador do F4 ligado
         if (strcmp(argv[i], "--vhs") == 0 && i + 1 < argc) sscanf(argv[++i], "%d", &vhs_inicial);
         if (strcmp(argv[i], "--sanidade") == 0 && i + 1 < argc) sscanf(argv[++i], "%f", &sanidade_inicial);
         if (strcmp(argv[i], "--galeria-vhs") == 0 && i + 1 < argc) pasta_galeria = argv[++i];
+        if (strcmp(argv[i], "--vitrine-qualidade") == 0) { // troca de qualidade sozinha (teste)
+            float s = 2.0f;
+            if (i + 1 < argc && argv[i + 1][0] != '-') sscanf(argv[++i], "%f", &s);
+            graficos_vitrine(s);
+        }
         if (strcmp(argv[i], "--vitrine-vhs") == 0) {
             vitrine_vhs_s = 4.0f;
             if (i + 1 < argc && argv[i + 1][0] != '-') sscanf(argv[++i], "%f", &vitrine_vhs_s);
@@ -667,6 +677,7 @@ static void carrega_recursos(void) {
 }
 
 static void descarrega_recursos(void) {
+    limites_esquece(); // as caixas guardadas valem só para os modelos que vão ser descarregados
     lampada_sala_descarrega(&estado.rec);
     corpo_descarrega(&estado.rec);
     cena_final_descarrega(&estado.rec);

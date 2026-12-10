@@ -40,7 +40,7 @@ else
     else
         # pkg-config devolve -I...; trocamos por -isystem para os avisos da raylib não se misturarem aos nossos
         RAYLIB_CFLAGS = $(patsubst -I%,-isystem %,$(shell pkg-config --cflags raylib))
-        RAYLIB_LIBS = $(shell pkg-config --libs raylib) -lm
+        RAYLIB_LIBS = $(shell pkg-config --libs raylib) -lm -lpthread # pthread: tarefas.c
     endif
 endif
 
@@ -76,7 +76,7 @@ bin/test_fluxo$(EXE): obj/test_fluxo.o obj/logica.o obj/regras.o obj/regras_text
 bin/test_regras$(EXE): obj/test_regras.o obj/regras.o obj/regras_texto.o obj/regras_ranking.o obj/regras_sanidade.o \
                         obj/regras_som.o obj/logica.o obj/colecoes.o obj/materiais.o obj/materiais_parede.o \
                         obj/esqueleto.o obj/regras_animacao.o obj/regras_animacao_cenas.o obj/regras_porta.o obj/regras_cena.o \
-                        obj/modelos_criatura.o | bin
+                        obj/modelos_criatura.o obj/regras_graficos.o | bin
 	$(CC) $^ -o $@ $(RAYLIB_LIBS)
 
 $(TEST_MENU): obj/test_menu.o obj/menu_inicial.o | bin

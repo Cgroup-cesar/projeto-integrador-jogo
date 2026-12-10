@@ -48,6 +48,12 @@ target_link_libraries(precursor PRIVATE raylib)
 if(UNIX AND NOT APPLE)
     target_link_libraries(precursor PRIVATE m)
 endif()
+# tarefas.c: as texturas são geradas em várias threads (pthreads; no Windows, a API do sistema)
+if(NOT WIN32)
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(precursor PRIVATE Threads::Threads)
+endif()
 
 # Testes sem janela: os módulos puros (logica.c, regras.c) não incluem raylib.h.
 # Eles usam só o raymath.h, que é só de cabeçalho; por isso o caminho de include da raylib entra aqui.
@@ -66,7 +72,7 @@ endfunction()
 enable_testing()
 precursor_teste(test_logica src/logica.c src/regras.c src/regras_texto.c)
 precursor_teste(test_regras src/regras.c src/regras_texto.c src/regras_ranking.c src/regras_sanidade.c src/regras_som.c src/logica.c src/colecoes.c src/materiais.c src/materiais_parede.c
-    src/esqueleto.c src/regras_animacao.c src/regras_animacao_cenas.c src/regras_porta.c src/regras_cena.c src/modelos_criatura.c)
+    src/esqueleto.c src/regras_animacao.c src/regras_animacao_cenas.c src/regras_porta.c src/regras_cena.c src/modelos_criatura.c src/regras_graficos.c)
 precursor_teste(test_fluxo src/regras.c src/regras_texto.c src/logica.c)
 
 # Teste visual do menu VHS (abre janela): fica fora do ctest. Rode com ./build/test_menu (ou o .exe).

@@ -28,6 +28,7 @@
 #include "goteira.h"
 #include "cameras.h"
 #include "efeitos.h"
+#include "graficos.h"
 #include <string.h>
 
 // ================================================================== início e fim
@@ -282,14 +283,22 @@ static bool jogando(const Estado *e) {
     return e->fase != FASE_MENU && e->fase != FASE_FIM_BOM && e->fase != FASE_FIM_RUIM;
 }
 
+// CONTINUAR, GRÁFICOS e MENU. Em GRÁFICOS, ENTER e → passam para a próxima qualidade e ← volta (graficos.c).
+enum { PAUSA_CONTINUAR, PAUSA_GRAFICOS, PAUSA_MENU, PAUSA_OPCOES };
+
 static void atualiza_pausa(Estado *e) {
     int antes = e->menu.cursor;
-    if (e->in.cima || e->in.baixo) e->menu.cursor = 1 - e->menu.cursor;
+    if (e->in.cima) e->menu.cursor = (e->menu.cursor + PAUSA_OPCOES - 1) % PAUSA_OPCOES;
+    if (e->in.baixo) e->menu.cursor = (e->menu.cursor + 1) % PAUSA_OPCOES;
     bool confirma = clique_escolhe(&e->in, CLIQUE_PAUSA, &e->menu.cursor) || e->in.confirmar;
     if (e->menu.cursor != antes) e->menu.troca_t = e->tempo_total; // a opção nova entra com a falha (falha.c)
-    if (e->in.voltar || (confirma && e->menu.cursor == 0))
+    bool troca = e->menu.cursor == PAUSA_GRAFICOS && (confirma || e->in.esquerda || e->in.direita);
+    if (troca && !e->in.voltar) {
+        graficos_troca(e->in.esquerda ? -1 : 1);
+        e->menu.troca_t = e->tempo_total;
+    } else if (e->in.voltar || (confirma && e->menu.cursor == PAUSA_CONTINUAR))
         e->pausado = false;
-    else if (confirma && e->menu.cursor == 1) {
+    else if (confirma && e->menu.cursor == PAUSA_MENU) {
         e->pausado = false;
         entra_fase(e, FASE_MENU, false);
     }
@@ -502,4 +511,5 @@ void jogo_desenha_interface(const Estado *e) {
     teclas_desenha(e);      // o B — Comandos do canto (e a lista), por baixo das legendas e da pausa
     retorno_desenha(e);     // as faixas de cinema da volta à sala (as legendas ficam por cima)
     ui_desenha(e);
+    graficos_desenha(e); // F4: o FPS por cima de tudo
 }

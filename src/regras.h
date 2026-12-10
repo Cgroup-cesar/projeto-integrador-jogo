@@ -356,4 +356,20 @@ int regras_ranking_insere(Ranking *r, const EntradaRanking *nova);
 bool regras_ranking_le_linha(const char *linha, EntradaRanking *saida);
 int regras_ranking_escreve_linha(const EntradaRanking *e, char *saida, size_t tamanho);
 
+// ------------------------------------------------------------------ qualidade automática (regras_graficos.c)
+// Mede o tempo dos quadros: espera um pouco (alvos recriados, shaders compilando) e tira a média de
+// uma janela.
+typedef struct {
+    float espera; // segundos que ainda não contam
+    float tempo;  // segundos somados na janela
+    int quadros;
+} MedidorQuadros;
+
+void regras_medidor_reinicia(MedidorQuadros *m);
+// Soma um quadro de `dt` segundos. Quando a janela fecha, devolve true com a média em *media e recomeça.
+bool regras_medidor_quadro(MedidorQuadros *m, float dt, float *media);
+// O nível depois de uma janela com essa média: um abaixo se passou do limite (até `mais_baixo`);
+// senão o mesmo.
+int regras_graficos_nivel(int nivel, int mais_baixo, float media);
+
 #endif

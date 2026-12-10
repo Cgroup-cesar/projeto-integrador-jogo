@@ -7,26 +7,38 @@
 #include "dialogo.h"
 #include "falha.h"
 #include "clique.h"
+#include "graficos.h"
 #include <math.h>
 #include <stdio.h>
 
 // ================================================================== atualiza
-// INICIAR, RANKING e SAIR (no modo feira, sem SAIR). O ranking abre por cima até ENTER ou ESC.
+// INICIAR, GRÁFICOS, RANKING e SAIR (no modo feira, sem SAIR). O ranking abre por cima até ENTER ou ESC.
+// Em GRÁFICOS, ENTER e → passam para a próxima qualidade e ← volta (graficos.c).
+enum { OPCAO_INICIAR, OPCAO_GRAFICOS, OPCAO_RANKING, OPCAO_SAIR };
+
 void menu_atualiza(Estado *e) {
     if (e->fase != FASE_MENU) return;
     if (e->menu.ranking_aberto) { // um clique em qualquer lugar também fecha a tabela
         if (e->in.confirmar || e->in.voltar || e->in.clique) e->menu.ranking_aberto = false;
         return;
     }
-    int opcoes = e->modo_feira ? 2 : 3, antes = e->menu.cursor;
+    int opcoes = e->modo_feira ? 3 : 4, antes = e->menu.cursor;
     if (e->in.cima) e->menu.cursor = (e->menu.cursor + opcoes - 1) % opcoes;
     if (e->in.baixo) e->menu.cursor = (e->menu.cursor + 1) % opcoes;
     bool clicou = clique_escolhe(&e->in, CLIQUE_MENU, &e->menu.cursor); // passar por cima escolhe
     if (e->menu.cursor != antes) e->menu.troca_t = e->tempo_total;     // a opção nova entra com a falha
+    if (e->menu.cursor == OPCAO_GRAFICOS && (e->in.esquerda || e->in.direita)) {
+        graficos_troca(e->in.esquerda ? -1 : 1);
+        e->menu.troca_t = e->tempo_total;
+        return;
+    }
     if (!e->in.confirmar && !clicou) return;
-    if (e->menu.cursor == 0)
+    if (e->menu.cursor == OPCAO_INICIAR)
         e->evento = EV_INICIAR;
-    else if (e->menu.cursor == 1)
+    else if (e->menu.cursor == OPCAO_GRAFICOS) {
+        graficos_troca(1);
+        e->menu.troca_t = e->tempo_total;
+    } else if (e->menu.cursor == OPCAO_RANKING)
         e->menu.ranking_aberto = true;
     else
         e->sair = true;
@@ -153,7 +165,8 @@ static void convite(const Estado *e, Rectangle r) {
     ui_texto(e, dialogo_texto(TXT_MENU_CTA), (Vector2){r.x + 16 * s, r.y + 44 * s}, 22 * s, COR_FOSFORO);
 }
 
-// [REQ:RF5] tela de início: título, gancho, INICIAR, RANKING e SAIR, o convite e o aviso de nome provisório
+// [REQ:RF5] tela de início: título, gancho, INICIAR, GRÁFICOS, RANKING e SAIR, o convite e o aviso de nome
+// provisório
 void menu_desenha(const Estado *e) {
     if (e->fase != FASE_MENU) return;
     if (e->menu.ranking_aberto) { // só a tabela: o menu por trás aparecia fantasma
@@ -168,12 +181,15 @@ void menu_desenha(const Estado *e) {
     titulo(e, (Vector2){x, 130 * s}, 76 * s);
     ui_texto_quebrado(e, dialogo_texto(TXT_MENU_GANCHO), (Vector2){x + 4 * s, 248 * s}, 720 * s, 20 * s,
                       Fade(RAYWHITE, 0.75f));
-    const TextoId opcoes[3] = {TXT_MENU_INICIAR, TXT_MENU_RANKING, TXT_MENU_SAIR};
-    const Color cores[3] = {COR_FOSFORO, COR_AMBAR, COR_ALARME};
-    int n = e->modo_feira ? 2 : 3;
+    char graficos[96];
+    graficos_texto_menu(graficos, sizeof(graficos));
+    const char *opcoes[4] = {dialogo_texto(TXT_MENU_INICIAR), graficos, dialogo_texto(TXT_MENU_RANKING),
+                             dialogo_texto(TXT_MENU_SAIR)};
+    const Color cores[4] = {COR_FOSFORO, COR_FOSFORO, COR_AMBAR, COR_ALARME};
+    int n = e->modo_feira ? 3 : 4;
     for (int i = 0; i < n; i++) { // padrão MAP: cada opção numa faixa (clicável)
-        Rectangle r = {x, (330 + i * 62) * s, 400 * s, 46 * s};
-        faixa(e, dialogo_texto(opcoes[i]), r, cores[i], e->menu.cursor == i);
+        Rectangle r = {x, (330 + i * 62) * s, 460 * s, 46 * s};
+        faixa(e, opcoes[i], r, cores[i], e->menu.cursor == i);
         clique_area(CLIQUE_MENU, i, r);
     }
     convite(e, (Rectangle){w - 90 * s - 400 * s, h - 190 * s, 400 * s, 84 * s});

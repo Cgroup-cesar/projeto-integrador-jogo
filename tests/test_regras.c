@@ -1088,6 +1088,27 @@ static void testa_cena_final(void) {
     CHECK(perto(regras_cena_nave_brilho(0.0f), 1.0f) && perto(regras_cena_nave_brilho(CENA_FORA_S), 0.0f));
 }
 
+// A qualidade automática: a espera não conta, a média sai de uma janela inteira e só desce um nível por vez.
+static void testa_graficos_auto(void) {
+    MedidorQuadros m;
+    regras_medidor_reinicia(&m);
+    float media = -1.0f;
+    bool fechou = false;
+    float lento = 1.0f / 30.0f, rapido = 1.0f / 60.0f;
+    for (float t = 0.0f; t < GRAFICOS_AUTO_ESPERA_S - 0.1f; t += lento) // padrão FOLD: só a espera
+        fechou = fechou || regras_medidor_quadro(&m, lento, &media);
+    CHECK(!fechou); // os quadros da espera não fecham janela nenhuma
+    regras_medidor_reinicia(&m);
+    int n = 0;
+    while (!regras_medidor_quadro(&m, rapido, &media) && n < 10000) n++;
+    CHECK(fabsf(media - rapido) < 1e-5f); // a média é a dos quadros depois da espera
+    CHECK(regras_medidor_quadro(&m, 0.0f, &media) == false); // dt zero não conta
+    CHECK(regras_graficos_nivel(2, 0, rapido) == 2);          // 60 FPS: fica
+    CHECK(regras_graficos_nivel(2, 0, lento) == 1);           // 30 FPS: desce um
+    CHECK(regras_graficos_nivel(0, 0, lento) == 0);           // já no mais baixo: fica
+    CHECK(regras_graficos_nivel(1, 0, GRAFICOS_AUTO_LIMITE_S) == 1); // no limite exato: fica
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_ERROR); // o aviso de vetor cheio é esperado aqui
     testa_movimento();
@@ -1140,5 +1161,6 @@ int main(void) {
     testa_sanidade_intensidade();
     testa_surto();
     testa_som_espacial();
+    testa_graficos_auto();
     return resultado_final("test_regras");
 }

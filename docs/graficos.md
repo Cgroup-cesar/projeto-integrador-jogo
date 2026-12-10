@@ -21,7 +21,9 @@ posfx_resolve → efeitos_compoe
   6. névoa volumétrica       raymarch, a volume_escala da cena (luminárias + feixe da lanterna com a sombra)
   7. bloom                   5 níveis, só o que passa de BLOOM_CORTE
   8. composição              cena × AO, + névoa, + bloom → exposição → ACES → gradação → vinheta, grão,
-                             aberração → sRGB, no quadro LDR
+                             aberração → sRGB, no quadro LDR (o AO e a névoa ampliados guiados pela
+                             profundidade, para não vazarem pelas silhuetas)
+  8b. FXAA                   antisserrilhado do quadro, antes do VHS e da ampliação (o alvo não tem MSAA)
   9. por cima do quadro      ripas do armário, susto, escurecimentos (sem tone mapping), depois VHS e HUD
 ```
 
@@ -118,15 +120,24 @@ ambientCG ou do Poly Haven) sem mexer no código. Se fizer isso, registre a font
 
 ### Presets
 
-Escolha com `--qualidade baixa|media|alta|ultra`. O padrão é o **alto**. Durante o jogo, F7 troca o preset; vale
-só com `TECLAS_DEBUG` e fora do modo feira.
+O padrão é o **automático** (`graficos.c`): começa no **Alto**, o visual de referência, e, se a média dos quadros
+da partida em 3D passar de 1/55 s numa janela de 3 s, desce para o Médio e depois para o Baixo; nunca sobe
+sozinho. No menu, a linha GRÁFICOS escolhe Automático, Alto, Médio ou Baixo; `--qualidade baixa|media|alta|ultra`
+fixa um nível (as medições da bancada usam isso). Durante o jogo, F7 troca o preset; vale só com `TECLAS_DEBUG`
+e fora do modo feira. **Nenhum nível muda as texturas**: o Baixo mantém os mapas de normal e ORM (o relevo).
 
-| Preset | Escala da cena | Reflexo | Sombra | SSAO | Névoa (passos) | Bloom | Mapas |
-|---|---|---|---|---|---|---|---|
-| Baixo | 0,6 | — | — | — | — | — | — |
-| Médio | 0,75 | 0,35 | 512 px | sim | 10 (a 0,35) | sim | sim |
-| Alto | 1,0 | 0,5 | 1024 px | sim | 16 (a 0,5) | sim | sim |
-| Ultra | 1,0 | 0,75 | 2048 px | sim | 32 (a 0,5) | sim | sim |
+| Preset | Escala da cena | Teto da cena | Reflexo | Sombra | SSAO | Névoa (passos) | Bloom | Mapas |
+|---|---|---|---|---|---|---|---|---|
+| Baixo | 0,6 | 1280 × 720 | — | — | — | — | — | sim |
+| Médio | 0,75 | 1152 × 720 | 0,35 | 512 px | sim | 10 (a 0,35) | sim | sim |
+| Alto | 1,0 | 1152 × 720 | 0,5 | 1024 px | sim | 16 (a 0,5) | sim | sim |
+| Ultra | 1,0 | — | 0,75 | 2048 px | sim | 32 (a 0,5) | sim | sim |
+
+**Teto da cena** (`QUALIDADE_*_PIXELS` em `config.h`): a cena 3D nunca passa desse número de pixels; numa
+janela maior, ela é ampliada até a janela, e o HUD continua na resolução da janela. O custo da cena cresce com
+os pixels (no Alto, ~14 ms por megapixel num Iris Xe), e em tela cheia numa tela 3360 × 2100 a escala 1,0
+pedia 7 MP e dava 12 FPS. Nesse caso o filtro VHS também roda no tamanho da cena e só depois é ampliado
+(`posfx_desenha`), porque ele já conta em pixels da cena.
 
 ### Desligar um efeito
 
@@ -178,6 +189,44 @@ com tudo ligado: 13,4 ms, medida antes do teste de alcance das luzes):
 | SSAO | 12,9 ms | 0,5 ms |
 | gradação, vinheta, grão e aberração | 13,1 ms | 0,3 ms |
 | todos os efeitos acima, menos os mapas | 7,6 ms | (a cena PBR em resolução cheia, sozinha) |
+
+### Em tela cheia num Iris Xe (dezembro de 2026)
+
+Medido no Iris Xe (Alder Lake-P, Linux, Mesa 26.2, perfil de energia `performance`), com a janela em
+3360 × 2100 (a tela cheia do notebook), no mesmo ponto do corredor norte, por 6 s. Antes, o Alto fazia 81 ms
+(12 FPS) ali: 12 ms por quadro calculando caixas de modelos na CPU (`limites.c`, decisão 151) e a cena em 7 MP.
+
+| Preset | Média | FPS | Pior 1% |
+|---|---|---|---|
+| Baixo | 5,4 ms | 184 | 6,4 ms |
+| Médio | 10,4 ms | 97 | 11,5 ms |
+| **Alto** | **13,6 ms** | **74** | **14,5 ms** |
+| Ultra | 114,5 ms | 9 | 116,3 ms |
+
+(Depois do recorte dos modelos fora da vista, decisão 154, e do teto do Baixo em 960 × 540. Antes deles, o
+Alto fazia 15,0 ms e o Baixo 8,3 ms.)
+
+No Alto em tela cheia, por fase (8 s cada): R1 9,9 ms, S1 10,9 ms, S2 11,0 ms, R3 9,9 ms, resposta final
+13,7 ms; o final bom inteiro, com a parte de fora (40 s), 9,7 ms, com o pior 1% em 13,1 ms. Abaixo de 16,6 ms
+o vsync segura 60 FPS; acima disso ele cai para 30, por isso o teto do Alto tem folga.
+
+O custo fixo da GPU (o que não muda com a resolução, medido numa janela de 320 × 200 no Alto) é de 5,0 ms:
+os draws dos modelos (as 7 câmeras de segurança têm ~88 mil triângulos cada), os ~530 envios do lote do modo
+imediato e os três passes de geometria. A CPU, para montar o quadro, gasta só ~1,6 ms: o resto do tempo ela
+espera a GPU no `EndDrawing`.
+
+O tempo de GPU de cada passe sai do próprio driver da Intel no Linux, sem ferramenta extra:
+
+```
+INTEL_MEASURE="file=medida.csv,start=100,count=3,renderpass" bin/precursor --mudo --fase S1 \
+    --olhar 18.6,11,1.5708,-0.05 --energia --lanterna --medir 3 --qualidade alta --tamanho 3360x2100
+```
+
+O que ainda pesa no Alto em tela cheia: a cena (~5,6 ms), a névoa volumétrica (~3,5 ms; o custo é o laço das
+luzes em cada passo, e cortar luzes ou passos mudaria a névoa), o reflexo (~4 ms, a maior parte em cópias de
+buffer) e ~530 cópias de buffer por quadro: cada envio do lote do modo imediato vira uma cópia na GPU com este
+driver, ocupado ou não o buffer (testado com 8 e 64 buffers em rodízio: nada muda). Tirar essas cópias exige
+montar a geometria parada como malhas na GPU uma vez só, em vez do modo imediato.
 
 ### O que ficou de fora, e por quê
 

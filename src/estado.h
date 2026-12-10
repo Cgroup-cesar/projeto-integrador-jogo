@@ -30,7 +30,7 @@ typedef struct {
     bool ajuda;    // H: abre e fecha a ajuda dos conectivos no terminal
     bool respirar; // ESPAÇO: segura a respiração no armário
     bool comandos; // B: abre e fecha a lista de comandos no canto da tela
-    bool f1, f2, f3, f5, f7, f9, f12;
+    bool f1, f2, f3, f4, f5, f7, f9, f12; // F4 (mostrar o FPS) vale sempre; as outras, só no debug
     bool alguma;                   // qualquer tecla ou movimento (modo feira)
     int letras[MAX_LETRAS_QUADRO]; // letras digitadas neste quadro (Unicode), para o campo do nome
     int n_letras;
@@ -71,6 +71,7 @@ typedef struct {
     int loc_tom_exposicao;
     RenderTexture2D alvo;       // o quadro (LDR), a ESCALA_RENDER da janela: a cena já com tone mapping
     RenderTexture2D alvo_susto; // o rosto do susto (mesmo tamanho), colado por cima da cena
+    RenderTexture2D alvo_vhs;   // o quadro com o VHS, no tamanho da cena, antes de ampliar até a janela
     int alvo_largura, alvo_altura;
     Sound sons[SOM_MAXIMO];
     bool audio_ok;
@@ -404,6 +405,7 @@ typedef struct Estado {
     float tempo_total;
     EventoFase evento; // pedido de mudança de fase feito neste quadro (aplicado no fim do atualiza)
     bool sair, pausado, debug_criatura, pedir_captura;
+    bool mostra_fps; // F4: o FPS, o tempo do quadro e a qualidade no canto da tela (graficos.c)
     int vhs_preset;          // filtro VHS em uso (0 = desligado; ver vhs.c e VHS_PRESETS em config.h)
     float vhs_rotulo_t;      // > 0: mostra o nome do preset (acabou de trocar)
     float sanidade;          // 0..SANIDADE_MAX: cai com a criatura perto, volta nas tarefas (sanidade.c)

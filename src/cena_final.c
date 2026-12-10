@@ -13,6 +13,7 @@
 #include "posfx.h"
 #include "rlgl.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -258,7 +259,8 @@ static float sorteio(int i, int k) {
 static void desenha_copia(const Model *m, int malha, Vector3 pe, Vector3 onde, float giro, float escala) {
     Matrix t = MatrixMultiply(MatrixTranslate(-pe.x, -pe.y, -pe.z), MatrixScale(escala, escala, escala));
     t = MatrixMultiply(MatrixMultiply(t, MatrixRotateY(giro)), MatrixTranslate(onde.x, onde.y, onde.z));
-    DrawMesh(m->meshes[malha], m->materials[m->meshMaterial[malha]], t);
+    if (limites_na_tela(limites_malha(m->meshes[malha]), t)) // a árvore ou o tufo fora da vista: pula
+        DrawMesh(m->meshes[malha], m->materials[m->meshMaterial[malha]], t);
 }
 
 // A mata: árvores num anel em volta da cerca (de 11 a 30 m do meio) e tufos de capim, mais densos encostados
@@ -279,7 +281,7 @@ static void desenha_mata(const Estado *e) {
     }
     for (int i = 0; i < MATA_CAPIM && r->n_capim > 0; i++) { // laço de desenho: cada tufo
         int tufo = r->mata_capim[i % r->n_capim];
-        BoundingBox b = GetMeshBoundingBox(m->meshes[tufo]);
+        BoundingBox b = limites_malha(m->meshes[tufo]);
         Vector3 pe = {(b.min.x + b.max.x) * 0.5f, b.min.y, (b.min.z + b.max.z) * 0.5f};
         float a = sorteio(i, 5) * 2.0f * PI;
         // no pátio, nas rachaduras do chão, de 4 a 24 m de onde ele para (o caminho dele fica livre)
