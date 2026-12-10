@@ -53,11 +53,14 @@ RenderTexture2D posfx_cria_alvo_float(int w, int h, int formato, int profundidad
     return t;
 }
 
+// O framebuffer primeiro: rlUnloadFramebuffer consulta a profundidade presa a ele e a apaga (como faz a
+// UnloadRenderTexture da raylib). Antes a profundidade era apagada aqui também, e na segunda vez o mesmo ID
+// já podia ser de uma textura nova, que sumia: trocar de qualidade com o jogo rodando deixava a tela
+// vermelha ou preta (quando a ordem dos IDs mudou, com o alvo do FXAA).
 void posfx_libera_alvo_float(RenderTexture2D *t) {
     if (t->id == 0) return;
-    rlUnloadTexture(t->texture.id);
-    if (t->depth.id != 0) rlUnloadTexture(t->depth.id);
     rlUnloadFramebuffer(t->id);
+    rlUnloadTexture(t->texture.id);
     *t = (RenderTexture2D){0};
 }
 
