@@ -104,7 +104,8 @@ static void desenha_modelo(const Estado *e, const Pilha *p) {
     float giro = p->ao_longo_x ? 90.0f : 0.0f;
     Vector3 desloca = p->ao_longo_x ? (Vector3){meio.z, 0, -meio.x} : (Vector3){meio.x, 0, meio.z};
     Vector3 pos = {p->x - desloca.x * s, -b.min.y * s, p->z - desloca.z * s};
-    DrawModelEx(*m, pos, (Vector3){0, 1, 0}, giro, (Vector3){s, s, s}, WHITE);
+    if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, giro, (Vector3){s, s, s})) // fora da vista: pula
+        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, giro, (Vector3){s, s, s}, WHITE);
     for (int i = 0; i < N_ROTULOS; i++) // padrão MAP: uma placa sobre cada "Fragile"
         placa(e, p, pos, s, &ROTULOS[i]);
 }

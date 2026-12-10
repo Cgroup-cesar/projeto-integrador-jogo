@@ -104,6 +104,7 @@ void armario_modelo_descarrega(Recursos *rec) {
 
 // Uma malha com a cor do armário (como o DrawModelEx faz com o tom).
 static void desenha_malha(const Model *m, Mesh malha, int mat, Matrix t) {
+    if (!limites_na_tela(limites_malha(malha), t)) return; // fora do que este passe vê
     Color *cor = &m->materials[mat].maps[MATERIAL_MAP_DIFFUSE].color, antes = *cor;
     *cor = (Color){(unsigned char)(antes.r * 0xa8 / 255), (unsigned char)(antes.g * 0xb0 / 255),
                    (unsigned char)(antes.b * 0xa0 / 255), antes.a}; // um pouco mais escuro: a lanterna

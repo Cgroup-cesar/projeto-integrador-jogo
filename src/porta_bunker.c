@@ -5,6 +5,7 @@
 #include "porta_bunker.h"
 #include "porta_sala.h"
 #include "ui.h"
+#include "limites.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -100,11 +101,13 @@ bool porta_bunker_desenha(const Estado *e) {
     Matrix lugar = MatrixMultiply(
         MatrixMultiply(MatrixTranslate(0.0f, -BATENTE_BASE_Y, -BATENTE_MEIO_Z), MatrixScale(s, s, s)),
         MatrixMultiply(MatrixRotateY(90.0f * DEG2RAD), MatrixTranslate(p.x, 0.0f, p.z)));
-    DrawMesh(e->rec.porta_batente, mat, lugar);
+    if (limites_na_tela(limites_malha(e->rec.porta_batente), lugar)) // fora do que o passe vê: pula
+        DrawMesh(e->rec.porta_batente, mat, lugar);
     float giro = FOLHA_FECHADA + (FOLHA_ABERTA - FOLHA_FECHADA) * porta_sala_abertura(e);
     Matrix dobradica = MatrixMultiply(
         MatrixMultiply(MatrixTranslate(-DOBRADICA_X, 0.0f, -DOBRADICA_Z), MatrixRotateY(giro * DEG2RAD)),
         MatrixTranslate(DOBRADICA_X, 0.0f, DOBRADICA_Z));
-    DrawMesh(e->rec.porta_folha, mat, MatrixMultiply(dobradica, lugar));
+    Matrix folha = MatrixMultiply(dobradica, lugar);
+    if (limites_na_tela(limites_malha(e->rec.porta_folha), folha)) DrawMesh(e->rec.porta_folha, mat, folha);
     return true;
 }

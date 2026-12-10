@@ -4,6 +4,7 @@
 #include "lampada_sala.h"
 #include "ui.h"
 #include "rlgl.h"
+#include "limites.h"
 #include <math.h>
 
 void lampada_sala_carrega(Recursos *rec) {
@@ -65,7 +66,8 @@ void lampada_sala_desenha(const Estado *e) {
     Matrix t =
         MatrixMultiply(m->transform, MatrixMultiply(MatrixScale(s, s, s), MatrixTranslate(p.x, p.y, p.z)));
     for (int i = 0; i < m->meshCount; i++) // laço de desenho: as peças opacas
-        if (!eh_vidro(m, i)) DrawMesh(m->meshes[i], m->materials[m->meshMaterial[i]], t);
+        if (!eh_vidro(m, i) && limites_na_tela(limites_malha(m->meshes[i]), t)) // fora da vista: pula
+            DrawMesh(m->meshes[i], m->materials[m->meshMaterial[i]], t);
     rlDisableDepthMask();                    // o vidro por último, com um tom fraco e sem esconder o bulbo
     for (int i = 0; i < m->meshCount; i++) { // laço de desenho: só o vidro
         if (!eh_vidro(m, i)) continue;

@@ -259,7 +259,8 @@ static float sorteio(int i, int k) {
 static void desenha_copia(const Model *m, int malha, Vector3 pe, Vector3 onde, float giro, float escala) {
     Matrix t = MatrixMultiply(MatrixTranslate(-pe.x, -pe.y, -pe.z), MatrixScale(escala, escala, escala));
     t = MatrixMultiply(MatrixMultiply(t, MatrixRotateY(giro)), MatrixTranslate(onde.x, onde.y, onde.z));
-    DrawMesh(m->meshes[malha], m->materials[m->meshMaterial[malha]], t);
+    if (limites_na_tela(limites_malha(m->meshes[malha]), t)) // a árvore ou o tufo fora da vista: pula
+        DrawMesh(m->meshes[malha], m->materials[m->meshMaterial[malha]], t);
 }
 
 // A mata: árvores num anel em volta da cerca (de 11 a 30 m do meio) e tufos de capim, mais densos encostados

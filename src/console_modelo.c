@@ -40,6 +40,8 @@ bool console_modelo_desenha(const Estado *e) {
     // do modelo cai no meio da mesa
     Vector3 pos = {con.x + centro.z * escala, CONSOLE_TAMPO_Y - caixa.min.y * escala,
                    con.z + CONSOLE_TERMINAL_Z - centro.x * escala};
-    DrawModelEx(*m, pos, (Vector3){0, 1, 0}, -90.0f, (Vector3){escala, escala, escala}, WHITE);
+    Vector3 tam = {escala, escala, escala};
+    if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, -90.0f, tam)) // fora do que o passe vê: pula
+        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, -90.0f, tam, WHITE);
     return true;
 }

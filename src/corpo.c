@@ -37,5 +37,6 @@ void corpo_desenha(const Estado *e) {
     float s = CORPO_COMPRIMENTO_M / fmaxf(0.01f, b.max.x - b.min.x);
     Vector3 pos = {CORPO_X - (b.min.x + b.max.x) * 0.5f * s, -b.min.y * s,
                    CORPO_Z - (b.min.z + b.max.z) * 0.5f * s};
-    DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s}, WHITE);
+    if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s})) // fora da vista: pula
+        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){s, s, s}, WHITE);
 }

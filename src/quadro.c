@@ -38,7 +38,8 @@ void quadro_desenha(const Estado *e) {
     Vector3 pos = {QUADRO_X + meio.x * s, QUADRO_BASE_Y - meio.y * s, QUADRO_PAREDE_Z + meio.z * s};
     rlDrawRenderBatchActive();
     rlDisableBackfaceCulling();
-    DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 180.0f, (Vector3){s, s, s}, WHITE);
+    if (limites_modelo_na_tela(m, pos, (Vector3){0, 1, 0}, 180.0f, (Vector3){s, s, s})) // fora da vista: pula
+        DrawModelEx(*m, pos, (Vector3){0, 1, 0}, 180.0f, (Vector3){s, s, s}, WHITE);
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
 }

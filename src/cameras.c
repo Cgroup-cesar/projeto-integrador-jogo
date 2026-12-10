@@ -168,6 +168,7 @@ void cameras_desenha(const Estado *e) {
         float giro = i < MAX_CAMERAS ? e->camera_giro[i] : 0.0f;
         float inclina = i < MAX_CAMERAS ? e->camera_inclina[i] : 0.0f;
         Matrix t = transforma(m, &CAMERAS[i], giro, inclina);
+        if (!limites_na_tela(b, t)) continue; // fora do que este passe vê (88 mil triângulos cada)
         for (int k = 0; k < m->meshCount; k++) // laço de desenho: as peças do modelo
             DrawMesh(m->meshes[k], m->materials[m->meshMaterial[k]], t);
         Vector3 frente = Vector3Transform((Vector3){b.max.x * 0.6f, b.max.y * 0.55f, b.max.z * 0.7f}, t);

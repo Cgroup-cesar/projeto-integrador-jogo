@@ -12,5 +12,12 @@
 BoundingBox limites_modelo(const Model *m); // = GetModelBoundingBox(*m)
 BoundingBox limites_malha(Mesh m);          // = GetMeshBoundingBox(m)
 void limites_esquece(void);                 // esvazia a tabela (ao descarregar os modelos)
+// false se a caixa (no espaço do modelo, levada por `transforma`, como no DrawMesh) está inteira fora do que
+// o passe atual vê (a câmera da cena, a do reflexo ou a da lanterna, pelas matrizes da rlgl). Conservador:
+// só diz false quando os 8 cantos estão do lado de fora do mesmo plano, então nunca some o que apareceria.
+bool limites_na_tela(BoundingBox caixa, Matrix transforma);
+// O mesmo teste para um DrawModelEx com estes parâmetros (a mesma matriz que ele monta), com a caixa das
+// malhas como estão no arquivo.
+bool limites_modelo_na_tela(const Model *m, Vector3 pos, Vector3 eixo, float graus, Vector3 escala);
 
 #endif
