@@ -176,30 +176,58 @@ static const char *BLOOM_SOBE_FS =
 // exposição, a curva ACES, a gradação de cor (sombras puxando para o azul-petróleo, luzes para o verde-claro,
 // menos saturação, contraste, o tom frio nos escuros, mas não no preto), a vinheta e o grão (os dois
 // parametrizáveis), e a volta para sRGB.
+// O SSAO e a névoa são calculados em resolução menor; ampliados com o bilinear comum, a névoa do fundo vazava
+// para a silhueta do que está na frente (degraus e halo escuro em volta da criatura) e o ruído do SSAO virava
+// traços. Aqui eles são ampliados guiados pela profundidade (upsampling bilateral): cada valor de baixa
+// resolução pesa pelo bilinear e por quanto a profundidade dele se parece com a do pixel. O do SSAO usa uma
+// vizinhança 4 × 4, que também alisa o ruído sem atravessar as bordas.
 static const char *COMPOE_FS =
     "#version 330\n"
     "in vec2 fragTexCoord;\n"
     "uniform sampler2D texture0; uniform sampler2D mapaAo; uniform sampler2D mapaVolume;\n"
-    "uniform sampler2D mapaBloom;\n"
+    "uniform sampler2D mapaBloom; uniform sampler2D mapaProfundidade; uniform mat4 projInv;\n"
     "uniform float exposicao; uniform float usaAo; uniform float usaVolume; uniform float bloom;\n"
     "uniform vec3 sombraCor; uniform vec3 luzCor; uniform float saturacao; uniform float contraste;\n"
     "uniform float vinheta; uniform float grao; uniform float aberracao; uniform float tempo;\n"
     "uniform vec2 tela; uniform vec3 elevacao; uniform float pisoPreto;\n"
-    "out vec4 finalColor;\n"
+    "out vec4 finalColor;\n" RECONSTROI
+    "float distancia(vec2 uv) {\n" // a distância até a câmera, em metros (a profundidade é não linear)
+    "    return -reconstroi(projInv, uv, texture(mapaProfundidade, uv).r).z;\n"
+    "}\n"
+    "float parecida(float z, float zc) {\n" // 1 na mesma profundidade, cai rápido quando é outra superfície
+    "    return 1.0 / (1.0 + 60.0 * abs(zc - z) / max(z, 0.05));\n"
+    "}\n"
+    "vec4 amplia(sampler2D t, vec2 uv, float z, int raio) {\n"
+    "    vec2 tam = vec2(textureSize(t, 0)), p = uv * tam - 0.5, i = floor(p), f = p - i;\n"
+    "    vec4 soma = vec4(0.0); float total = 0.0;\n"
+    "    for (int y = 1 - raio; y <= raio; y++)\n"
+    "        for (int x = 1 - raio; x <= raio; x++) {\n"
+    "            vec2 c = (i + vec2(x, y) + 0.5) / tam;\n"
+    "            float wx = max(1.0 - abs(float(x) - f.x) / float(raio), 0.0);\n" // tenda: o bilinear com raio 1
+    "            float wy = max(1.0 - abs(float(y) - f.y) / float(raio), 0.0);\n"
+    "            float w = wx * wy * parecida(z, distancia(c)) + 1e-5;\n"
+    "            soma += texture(t, c) * w;\n"
+    "            total += w;\n"
+    "        }\n"
+    "    return soma / total;\n"
+    "}\n"
     "vec3 aces(vec3 x) {\n"
     "    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n"
     "}\n"
-    "vec3 cena(vec2 uv) {\n"
-    "    vec3 c = texture(texture0, uv).rgb;\n"
-    "    if (usaAo > 0.5) c *= mix(1.0, texture(mapaAo, uv).r, 0.85);\n"
-    "    if (usaVolume > 0.5) { vec4 v = texture(mapaVolume, uv); c = c * v.a + v.rgb; }\n"
+    // a oclusão e a névoa saem uma vez por pixel (a aberração desloca só a cena e o bloom)
+    "vec3 cena(vec2 uv, float ao, vec4 v) {\n"
+    "    vec3 c = texture(texture0, uv).rgb * ao;\n"
+    "    c = c * v.a + v.rgb;\n"
     "    return c + texture(mapaBloom, uv).rgb * bloom;\n"
     "}\n"
     "void main() {\n"
     "    vec2 centro = fragTexCoord - 0.5;\n"
     "    vec2 desvio = centro * aberracao * dot(centro, centro);\n" // aberração: só nas bordas
-    "    vec3 hdr = vec3(cena(fragTexCoord + desvio).r, cena(fragTexCoord).g,\n"
-    "                    cena(fragTexCoord - desvio).b);\n"
+    "    float z = distancia(fragTexCoord);\n"
+    "    float ao = usaAo > 0.5 ? mix(1.0, amplia(mapaAo, fragTexCoord, z, 2).r, 0.85) : 1.0;\n"
+    "    vec4 v = usaVolume > 0.5 ? amplia(mapaVolume, fragTexCoord, z, 1) : vec4(0.0, 0.0, 0.0, 1.0);\n"
+    "    vec3 hdr = vec3(cena(fragTexCoord + desvio, ao, v).r, cena(fragTexCoord, ao, v).g,\n"
+    "                    cena(fragTexCoord - desvio, ao, v).b);\n"
     "    vec3 c = aces(hdr * exposicao);\n"
     "    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));\n"
     "    c = mix(vec3(luma), c, saturacao);\n"
