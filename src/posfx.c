@@ -499,14 +499,15 @@ void posfx_desenha(const Estado *e) {
     // A textura do render target fica de cabeça para baixo: altura negativa desvira.
     Rectangle origem = {0, 0, (float)r->alvo.texture.width, -(float)r->alvo.texture.height};
     Rectangle destino = {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
-    bool amplia = r->alvo_vhs.id != 0 && (GetScreenWidth() > r->alvo_largura || GetScreenHeight() > r->alvo_altura);
+    bool amplia =
+        r->alvo_vhs.id != 0 && (GetScreenWidth() > r->alvo_largura || GetScreenHeight() > r->alvo_altura);
     // Com a cena menor que a janela, o VHS roda no tamanho da cena e só o resultado é ampliado: o filtro já
     // conta em pixels da cena (o grão, as linhas e a aberração usam `resolucao` = o alvo), e rodá-lo em cada
     // pixel de uma janela grande custava ~3 ms em tela cheia (3360 × 2100) para quase o mesmo desenho.
     if (amplia && vhs_comeca(e)) {
         BeginTextureMode(r->alvo_vhs);
-        DrawTexturePro(r->alvo.texture, origem, (Rectangle){0, 0, (float)r->alvo_largura, (float)r->alvo_altura},
-                       (Vector2){0, 0}, 0.0f, WHITE);
+        Rectangle cena = {0, 0, (float)r->alvo_largura, (float)r->alvo_altura};
+        DrawTexturePro(r->alvo.texture, origem, cena, (Vector2){0, 0}, 0.0f, WHITE);
         vhs_termina(e);
         EndTextureMode();
         DrawTexturePro(r->alvo_vhs.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);

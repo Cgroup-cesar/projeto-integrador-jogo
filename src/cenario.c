@@ -143,8 +143,8 @@ static void desenha_dutos(const Estado *e) {
         Vector3 tam = {fabsf(b.x - a.x) + 0.07f, 0.07f, fabsf(b.z - a.z) + 0.07f};
         texturas_seq_caixa(&metal, Vector3Lerp(a, b, 0.5f), tam, texturas_modo(MATERIAL_METAL, 30 + (int)i),
                            cor);
-        texturas_seq_caixa(&metal, a, (Vector3){0.2f, 0.16f, 0.2f}, texturas_modo(MATERIAL_METAL, 40 + (int)i),
-                           cor);
+        Vector3 curva = {0.2f, 0.16f, 0.2f}; // a peça da ponta do trecho
+        texturas_seq_caixa(&metal, a, curva, texturas_modo(MATERIAL_METAL, 40 + (int)i), cor);
     }
     texturas_seq_fim(&metal);
 }
