@@ -142,7 +142,7 @@
 #define ESCALA_RENDER  0.60f // a cena 3D é renderizada a 60% da janela e ampliada (bilinear)
 // Teto da cena 3D em pixels por preset (qualidade.c): numa tela grande (tela cheia em 3360 × 2100 = 7 MP), a
 // escala sozinha deixava o jogo a 12 FPS. A cena é ampliada até a janela; o HUD continua na resolução dela.
-#define QUALIDADE_BAIXA_PIXELS (1280 * 720)
+#define QUALIDADE_BAIXA_PIXELS (960 * 540)
 #define QUALIDADE_MEDIA_PIXELS (1152 * 720)
 #define QUALIDADE_ALTA_PIXELS  (1152 * 720) // ~60 FPS em tela cheia num Iris Xe (docs/graficos.md)
 // Qualidade automática (graficos.c, regra em regras_graficos.c): começa no Alto e desce um nível quando a
