@@ -449,8 +449,10 @@ void posfx_atualiza(Estado *e, float dt) {
     (void)dt;
     static NivelQualidade nivel = QUALIDADE_TOTAL;
 #if TECLAS_DEBUG
-    if (e->in.f7 && !e->modo_feira) // F7: o próximo preset de qualidade
+    if (e->in.f7 && !e->modo_feira) { // F7: o próximo preset (escolhido à mão: sai do automático)
+        qualidade_define_automatica(false);
         qualidade_escolhe((NivelQualidade)((qualidade()->nivel + 1) % QUALIDADE_TOTAL));
+    }
 #endif
     int w, h;
     tamanho_alvo(GetScreenWidth(), GetScreenHeight(), &w, &h);

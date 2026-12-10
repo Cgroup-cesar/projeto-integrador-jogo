@@ -41,6 +41,7 @@
 #include "qualidade.h"
 #include "controle.h"
 #include "limites.h"
+#include "graficos.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -501,6 +502,7 @@ static void piloto_entrada(Estado *e, Entrada *in, float dt) {
 // ================================================================== atualiza e desenha
 static void atualiza(Estado *e, float dt) {
     e->tempo_total += dt;
+    graficos_atualiza(e, dt); // a qualidade automática: antes do posfx, que recria os alvos se o nível mudou
     posfx_atualiza(e, dt);
     vhs_atualiza(e, dt);
     jogo_atualiza(e, dt);

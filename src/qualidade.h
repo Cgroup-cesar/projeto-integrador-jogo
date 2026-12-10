@@ -31,6 +31,10 @@ typedef struct {
 const Qualidade *qualidade(void);
 void qualidade_escolhe(NivelQualidade nivel); // aplica o preset (mantém o que --sem desligou)
 const char *qualidade_nome(NivelQualidade nivel);
+// Automática (o padrão): graficos.c começa no Alto e desce quando a máquina não aguenta. Escolher um nível à
+// mão (menu, --qualidade, F7) desliga o automático.
+bool qualidade_automatica(void);
+void qualidade_define_automatica(bool sim);
 
 // --qualidade baixa|media|alta|ultra e --sem ssao,volume,bloom,sombra,reflexo,mapas,pos. Devolve true se
 // reconheceu argv[*i] (e avança *i).

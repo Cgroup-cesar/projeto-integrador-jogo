@@ -118,12 +118,15 @@ ambientCG ou do Poly Haven) sem mexer no código. Se fizer isso, registre a font
 
 ### Presets
 
-Escolha com `--qualidade baixa|media|alta|ultra`. O padrão é o **alto**. Durante o jogo, F7 troca o preset; vale
-só com `TECLAS_DEBUG` e fora do modo feira.
+O padrão é o **automático** (`graficos.c`): começa no **Alto**, o visual de referência, e, se a média dos quadros
+da partida em 3D passar de 1/55 s numa janela de 3 s, desce para o Médio e depois para o Baixo; nunca sobe
+sozinho. No menu, a linha GRÁFICOS escolhe Automático, Alto, Médio ou Baixo; `--qualidade baixa|media|alta|ultra`
+fixa um nível (as medições da bancada usam isso). Durante o jogo, F7 troca o preset; vale só com `TECLAS_DEBUG`
+e fora do modo feira. **Nenhum nível muda as texturas**: o Baixo mantém os mapas de normal e ORM (o relevo).
 
 | Preset | Escala da cena | Teto da cena | Reflexo | Sombra | SSAO | Névoa (passos) | Bloom | Mapas |
 |---|---|---|---|---|---|---|---|---|
-| Baixo | 0,6 | 1280 × 720 | — | — | — | — | — | — |
+| Baixo | 0,6 | 1280 × 720 | — | — | — | — | — | sim |
 | Médio | 0,75 | 1152 × 720 | 0,35 | 512 px | sim | 10 (a 0,35) | sim | sim |
 | Alto | 1,0 | 1152 × 720 | 0,5 | 1024 px | sim | 16 (a 0,5) | sim | sim |
 | Ultra | 1,0 | — | 0,75 | 2048 px | sim | 32 (a 0,5) | sim | sim |

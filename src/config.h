@@ -145,6 +145,11 @@
 #define QUALIDADE_BAIXA_PIXELS (1280 * 720)
 #define QUALIDADE_MEDIA_PIXELS (1152 * 720)
 #define QUALIDADE_ALTA_PIXELS  (1152 * 720) // ~60 FPS em tela cheia num Iris Xe (docs/graficos.md)
+// Qualidade automática (graficos.c, regra em regras_graficos.c): começa no Alto e desce um nível quando a
+// média dos quadros numa janela passa do limite. Nunca sobe sozinha (não fica oscilando).
+#define GRAFICOS_AUTO_ESPERA_S 2.0f            // depois de começar a medir ou de trocar de nível: não conta
+#define GRAFICOS_AUTO_JANELA_S 3.0f            // a média sai de uma janela deste tamanho
+#define GRAFICOS_AUTO_LIMITE_S (1.0f / 55.0f)  // média acima disso (abaixo de 55 FPS): desce um nível
 #define FPS_ALVO       60
 #define DT_MAXIMO      0.05f // limita o dt para um travamento não teletransportar ninguém
 

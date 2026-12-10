@@ -228,6 +228,12 @@ typedef enum {
     TXT_VHS_FITA_GASTA,
     TXT_VHS_MONITOR_CRT,
     TXT_VHS_VIGILANCIA,
+    TXT_MENU_GRAFICOS, // a opção de qualidade gráfica do menu (graficos.c)
+    TXT_GRAFICOS_AUTO,
+    TXT_GRAFICOS_ALTO,
+    TXT_GRAFICOS_MEDIO,
+    TXT_GRAFICOS_BAIXO,
+    TXT_GRAFICOS_ULTRA,
     TXT_TOTAL
 } TextoId;
 
