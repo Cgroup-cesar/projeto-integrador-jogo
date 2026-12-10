@@ -313,6 +313,9 @@ bool efeitos_compoe(const Estado *e) {
     SetShaderValueTexture(fx.compoe.s, loc(fx.compoe, "mapaAo"), fx.alvo_ssao.texture);
     SetShaderValueTexture(fx.compoe.s, loc(fx.compoe, "mapaVolume"), fx.alvo_volume.texture);
     SetShaderValueTexture(fx.compoe.s, loc(fx.compoe, "mapaBloom"), fx.bloom[0].texture);
+    // a profundidade guia a ampliação do SSAO e da névoa (sem ela, a névoa vazava pela silhueta)
+    SetShaderValueTexture(fx.compoe.s, loc(fx.compoe, "mapaProfundidade"), r->hdr.depth);
+    SetShaderValueMatrix(fx.compoe.s, loc(fx.compoe, "projInv"), MatrixInvert(fx.proj));
     Rectangle origem = {0, 0, (float)r->hdr.texture.width, -(float)r->hdr.texture.height};
     Rectangle destino = {0, 0, (float)r->alvo_largura, (float)r->alvo_altura};
     DrawTexturePro(r->hdr.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
