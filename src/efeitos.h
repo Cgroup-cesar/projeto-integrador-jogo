@@ -28,7 +28,5 @@ void efeitos_sem_sombra(const Estado *e); // lanterna apagada: o shader de luz n
 // A cena HDR (já fechada) → os passes → o quadro LDR (fica aberto para o que vem por cima). false = sem
 // efeitos (quem chama faz o tone mapping simples).
 bool efeitos_compoe(const Estado *e);
-// O quadro pronto (o alvo LDR) com antisserrilhado, para o VHS e a ampliação; sem o passe, o próprio alvo.
-Texture2D efeitos_antisserrilha(const Estado *e);
 
 #endif

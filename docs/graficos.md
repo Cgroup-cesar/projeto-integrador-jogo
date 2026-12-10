@@ -21,9 +21,7 @@ posfx_resolve → efeitos_compoe
   6. névoa volumétrica       raymarch, a volume_escala da cena (luminárias + feixe da lanterna com a sombra)
   7. bloom                   5 níveis, só o que passa de BLOOM_CORTE
   8. composição              cena × AO, + névoa, + bloom → exposição → ACES → gradação → vinheta, grão,
-                             aberração → sRGB, no quadro LDR (o AO e a névoa ampliados guiados pela
-                             profundidade, para não vazarem pelas silhuetas)
-  8b. FXAA                   antisserrilhado do quadro, antes do VHS e da ampliação (o alvo não tem MSAA)
+                             aberração → sRGB, no quadro LDR
   9. por cima do quadro      ripas do armário, susto, escurecimentos (sem tone mapping), depois VHS e HUD
 ```
 

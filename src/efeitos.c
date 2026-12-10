@@ -20,9 +20,8 @@ typedef struct {
 
 static struct {
     bool ativo; // false: sem HDR (OpenGL ES 2) ou algum shader não compilou
-    Passe ssao, volume, desce, sobe, compoe, fxaa;
+    Passe ssao, volume, desce, sobe, compoe;
     RenderTexture2D alvo_ssao, alvo_volume, bloom[NIVEIS_BLOOM], sombra;
-    RenderTexture2D alvo_fxaa; // o quadro LDR sem os degraus (8 bits, como o alvo), no tamanho da cena
     int sombra_px;
     // o quadro: câmera e luzes
     Matrix proj, vista;
@@ -55,8 +54,6 @@ static void libera_alvos(void) {
     posfx_libera_alvo_float(&fx.alvo_volume);
     for (int i = 0; i < NIVEIS_BLOOM; i++) // liberação: um alvo por nível
         posfx_libera_alvo_float(&fx.bloom[i]);
-    if (fx.alvo_fxaa.id != 0) UnloadRenderTexture(fx.alvo_fxaa);
-    fx.alvo_fxaa = (RenderTexture2D){0};
 }
 
 static void cria_alvos(const Recursos *rec) {
@@ -70,10 +67,6 @@ static void cria_alvos(const Recursos *rec) {
     for (int i = 0; q->bloom && i < NIVEIS_BLOOM; i++) { // padrão MAP: cada nível com a metade do anterior
         int bw = w >> (i + 1), bh = h >> (i + 1);
         fx.bloom[i] = posfx_cria_alvo_float(bw > 2 ? bw : 2, bh > 2 ? bh : 2, f16, 0);
-    }
-    if (fx.fxaa.ok) {
-        fx.alvo_fxaa = LoadRenderTexture(w, h);
-        SetTextureFilter(fx.alvo_fxaa.texture, TEXTURE_FILTER_BILINEAR);
     }
 }
 
@@ -93,7 +86,6 @@ void efeitos_carrega(Recursos *rec) {
     fx.desce = carrega(sombreador_bloom_desce_fs());
     fx.sobe = carrega(sombreador_bloom_sobe_fs());
     fx.compoe = carrega(sombreador_compoe_fs());
-    fx.fxaa = carrega(sombreador_fxaa_fs());
     fx.ativo = fx.ssao.ok && fx.volume.ok && fx.desce.ok && fx.sobe.ok && fx.compoe.ok;
     fx.loc_modo = GetShaderLocation(rec->luz, "modoSombra");
     fx.loc_luz_sombra = GetShaderLocation(rec->luz, "luzSombra");
@@ -109,8 +101,8 @@ void efeitos_carrega(Recursos *rec) {
 void efeitos_descarrega(void) {
     libera_alvos();
     posfx_libera_alvo_float(&fx.sombra);
-    Passe *p[] = {&fx.ssao, &fx.volume, &fx.desce, &fx.sobe, &fx.compoe, &fx.fxaa};
-    for (int i = 0; i < 6; i++) // liberação: cada shader que compilou
+    Passe *p[] = {&fx.ssao, &fx.volume, &fx.desce, &fx.sobe, &fx.compoe};
+    for (int i = 0; i < 5; i++) // liberação: cada shader que compilou
         if (p[i]->ok) UnloadShader(p[i]->s);
     fx.ativo = false;
 }
@@ -329,20 +321,4 @@ bool efeitos_compoe(const Estado *e) {
     DrawTexturePro(r->hdr.texture, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
     EndShaderMode();
     return true;
-}
-
-Texture2D efeitos_antisserrilha(const Estado *e) {
-    const Recursos *r = &e->rec;
-    if (!fx.ativo || !fx.fxaa.ok || fx.alvo_fxaa.id == 0) return r->alvo.texture;
-    Vector2 texel = {1.0f / (float)r->alvo_largura, 1.0f / (float)r->alvo_altura};
-    BeginTextureMode(fx.alvo_fxaa);
-    ClearBackground(BLACK);
-    BeginShaderMode(fx.fxaa.s);
-    SetShaderValue(fx.fxaa.s, loc(fx.fxaa, "texel"), &texel, SHADER_UNIFORM_VEC2);
-    Rectangle origem = {0, 0, (float)r->alvo.texture.width, -(float)r->alvo.texture.height};
-    Rectangle todo = {0, 0, (float)r->alvo_largura, (float)r->alvo_altura};
-    DrawTexturePro(r->alvo.texture, origem, todo, (Vector2){0, 0}, 0.0f, WHITE);
-    EndShaderMode();
-    EndTextureMode();
-    return fx.alvo_fxaa.texture;
 }

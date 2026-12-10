@@ -203,8 +203,7 @@ static const char *COMPOE_FS =
     "    for (int y = 1 - raio; y <= raio; y++)\n"
     "        for (int x = 1 - raio; x <= raio; x++) {\n"
     "            vec2 c = (i + vec2(x, y) + 0.5) / tam;\n"
-    // o peso em tenda: com raio 1, é o próprio bilinear
-    "            float wx = max(1.0 - abs(float(x) - f.x) / float(raio), 0.0);\n"
+    "            float wx = max(1.0 - abs(float(x) - f.x) / float(raio), 0.0);\n" // tenda: o bilinear com raio 1
     "            float wy = max(1.0 - abs(float(y) - f.y) / float(raio), 0.0);\n"
     "            float w = wx * wy * parecida(z, distancia(c)) + 1e-5;\n"
     "            soma += texture(t, c) * w;\n"
@@ -242,42 +241,6 @@ static const char *COMPOE_FS =
     "    c += (g - 0.5) * grao * (1.3 - luma);\n" // como em filme: mais grão no escuro
     "    finalColor = vec4(c, 1.0);\n"
     "}\n";
-
-// ------------------------------------------------------------------ antisserrilhado (FXAA)
-// A cena é desenhada num alvo sem MSAA e ampliada até a janela: as bordas saíam em degraus. O FXAA (na
-// versão simples de Timothy Lottes) acha a direção da borda pelo brilho dos 4 vizinhos em diagonal e mistura
-// ao longo dela; onde não há borda, a mistura fica entre o mínimo e o máximo e quase não muda nada.
-static const char *FXAA_FS =
-    "#version 330\n"
-    "in vec2 fragTexCoord;\n"
-    "uniform sampler2D texture0; uniform vec2 texel;\n"
-    "out vec4 finalColor;\n"
-    "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n"
-    "void main() {\n"
-    "    vec2 uv = fragTexCoord;\n"
-    "    vec3 m = texture(texture0, uv).rgb;\n"
-    "    float lNO = luma(texture(texture0, uv + vec2(-1.0, -1.0) * texel).rgb);\n"
-    "    float lNE = luma(texture(texture0, uv + vec2(1.0, -1.0) * texel).rgb);\n"
-    "    float lSO = luma(texture(texture0, uv + vec2(-1.0, 1.0) * texel).rgb);\n"
-    "    float lSE = luma(texture(texture0, uv + vec2(1.0, 1.0) * texel).rgb);\n"
-    "    float lM = luma(m);\n"
-    "    float lMin = min(lM, min(min(lNO, lNE), min(lSO, lSE)));\n"
-    "    float lMax = max(lM, max(max(lNO, lNE), max(lSO, lSE)));\n"
-    "    vec2 dir = vec2(-((lNO + lNE) - (lSO + lSE)), (lNO + lSO) - (lNE + lSE));\n"
-    "    float reduz = max((lNO + lNE + lSO + lSE) * (0.25 / 8.0), 1.0 / 128.0);\n"
-    "    float escala = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduz);\n"
-    "    dir = clamp(dir * escala, vec2(-8.0), vec2(8.0)) * texel;\n"
-    "    vec3 a = 0.5 * (texture(texture0, uv + dir * (1.0 / 3.0 - 0.5)).rgb +\n"
-    "                    texture(texture0, uv + dir * (2.0 / 3.0 - 0.5)).rgb);\n"
-    "    vec3 b = a * 0.5 + 0.25 * (texture(texture0, uv - dir * 0.5).rgb +\n"
-    "                               texture(texture0, uv + dir * 0.5).rgb);\n"
-    "    float lB = luma(b);\n"
-    "    finalColor = vec4(lB < lMin || lB > lMax ? a : b, 1.0);\n"
-    "}\n";
-
-const char *sombreador_fxaa_fs(void) {
-    return FXAA_FS;
-}
 
 const char *sombreador_ssao_fs(void) {
     return SSAO_FS;

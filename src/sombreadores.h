@@ -15,6 +15,5 @@ const char *sombreador_volume_fs(void);
 const char *sombreador_bloom_desce_fs(void);
 const char *sombreador_bloom_sobe_fs(void);
 const char *sombreador_compoe_fs(void);
-const char *sombreador_fxaa_fs(void); // antisserrilhado do quadro, antes do VHS e da ampliação
 
 #endif
